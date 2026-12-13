@@ -14,6 +14,46 @@ const VERI = path.resolve(__dirname, "..");   // kurulum klasörü: config.json 
 const AJANLAR = require("./agents");
 
 // ---------- Ayarlar ----------
+// ---------- Profil: kim kullanıyor, hangi belge, hangi alan ----------
+const PROFIL = {
+  rol: {
+    lisansustu: { ad: "Lisansüstü öğrenci", aciklama: "Kullanıcı kendi lisansüstü tezini ya da çalışmasını yazan bir öğrencidir (aşağıda \"yazar\")." },
+    lisans: { ad: "Lisans öğrencisi", aciklama: "Kullanıcı bitirme projesi, rapor ya da ödevi üzerinde çalışan bir lisans öğrencisidir (\"yazar\"). Açıklamalarını öğretici yap, temel kavramları kısaca hatırlat, adım adım yönlendir." },
+    danisman: { ad: "Danışman / öğretim üyesi", aciklama: "Kullanıcı bir danışman ya da öğretim üyesidir; incelenen metin çoğunlukla öğrencisine aittir (\"yazar\" = öğrenci). Geri bildirimini danışmanın öğrenciye iletebileceği biçimde ver: güçlü yanlar, öncelikli düzeltme listesi ve öğrenciye sorulacak yönlendirici sorular. Metni öğrenci yerine yazmayı önerme." },
+    arastirmaci: { ad: "Araştırmacı / akademisyen", aciklama: "Kullanıcı kendi makalesi, bildirisi ya da proje önerisi üzerinde çalışan bir araştırmacı ya da akademisyendir (\"yazar\"). Hakem ve panel beklentilerine göre eleştirel, doğrudan ve kısa ol." }
+  },
+  belge: {
+    tez: { ad: "lisansüstü tez (YL/doktora)", degerlendirici: "tez jürisi üyesi", soruBasligi: "Jüride sorulabilecek sorular",
+      yapi: "Beklenen yapı: Giriş (problem, amaç, önem, sınırlılıklar), Kuramsal çerçeve ve ilgili araştırmalar, Yöntem, Bulgular, Tartışma, Sonuç ve öneriler; enstitü yazım kılavuzu." },
+    makale: { ad: "makale / bildiri", degerlendirici: "derginin hakemi", soruBasligi: "Hakemin isteyebileceği düzeltmeler",
+      yapi: "Beklenen yapı: IMRaD (Giriş, Yöntem, Bulgular, Tartışma), öz ve anahtar kelimeler, katkının açıkça belirtilmesi, derginin kapsamı ve yazım kuralları, sözcük sınırı." },
+    proje: { ad: "proje önerisi", degerlendirici: "proje değerlendirme paneli üyesi", soruBasligi: "Panelin sorabileceği sorular",
+      yapi: "Beklenen yapı (TÜBİTAK 1001/2209 benzeri): özgün değer ve araştırma sorusu, amaç ve hedefler, yöntem, proje yönetimi (iş-zaman planı, iş paketleri, başarı ölçütleri), risk yönetimi (B planı), yaygın etki, bütçe gerekçesi." },
+    rapor: { ad: "bitirme projesi / teknik rapor", degerlendirici: "değerlendirme komisyonu üyesi", soruBasligi: "Sunumda sorulabilecek sorular",
+      yapi: "Beklenen yapı: problem tanımı ve gereksinimler, ilgili çalışmalar, tasarım ve gerekçeleri, uygulama, test ve doğrulama, sonuç ve gelecek çalışmalar; şekil-tablo numaralandırma, birimler." }
+  },
+  aile: {
+    egitim_sosyal: { ad: "eğitim ve sosyal bilimler",
+      veritabanlari: "ERIC, ULAKBİM TR Dizin, YÖK Ulusal Tez Merkezi, DergiPark, Google Scholar, Web of Science/Scopus",
+      yontem: "nicel, nitel ve karma desenler (deneysel, tarama, durum çalışması, olgubilim vb.), örneklem/çalışma grubu, ölçek geçerlik-güvenirliği, etik kurul izni" },
+    saglik: { ad: "sağlık bilimleri",
+      veritabanlari: "PubMed/MEDLINE, Cochrane Library, CINAHL, ULAKBİM TR Dizin, Scopus, Web of Science",
+      yontem: "klinik ve epidemiyolojik desenler, örneklem büyüklüğü ve güç analizi, etik kurul ve bilgilendirilmiş onam, raporlama kılavuzları (CONSORT, STROBE, PRISMA)" },
+    muhendislik: { ad: "mühendislik",
+      veritabanlari: "IEEE Xplore, ScienceDirect, Scopus, Web of Science, ACM Digital Library, SpringerLink, patent veri tabanları (Google Patents, TÜRKPATENT)",
+      yontem: "deney düzeneği ve ölçüm belirsizliği, simülasyon ve modelin doğrulanması, karşılaştırmalı performans (baseline), tekrarlanabilirlik, ilgili standartlar (IEC, ISO, IEEE, TS), SI birimleri" },
+    mimarlik_tasarim: { ad: "mimarlık, planlama ve tasarım",
+      veritabanlari: "Avery Index, ScienceDirect, Scopus, Taylor & Francis, JSTOR, ULAKBİM TR Dizin, YÖK Ulusal Tez Merkezi",
+      yontem: "tasarım araştırması, vaka ve alan çalışması, mekân analizi, çizim ve görsel belgeleme, kullanıcı çalışmaları, yönetmelik ve standartlar, kavram-tasarım ilişkisi" },
+    fen: { ad: "fen ve doğa bilimleri",
+      veritabanlari: "Scopus, Web of Science, ScienceDirect, alanına özgü veri tabanları ve ön baskı sunucuları (arXiv, ChemRxiv, bioRxiv)",
+      yontem: "deney tasarımı ve kontrol grupları, ölçüm ve hata analizi, istatistiksel çıkarım, veri ve kod paylaşımı, tekrarlanabilirlik" },
+    diger: { ad: "genel", veritabanlari: "Google Scholar, Scopus, Web of Science, ULAKBİM TR Dizin, YÖK Ulusal Tez Merkezi",
+      yontem: "alanın yerleşik araştırma desenleri, veri toplama ve analiz, geçerlik ve güvenirlik, etik" }
+  },
+  atif: ["APA 7", "IEEE", "Chicago", "Harvard", "Vancouver", "MLA", "Kurum/dergi kılavuzu"]
+};
+
 function ayarYukle() {
   const p = path.join(VERI, "config.json");
   let c = {};
@@ -27,12 +67,27 @@ function ayarYukle() {
     mock: process.env.TEZ_MOCK === "1" || c.mock === true,
     maxAdim: c.ajanMaxAdim || 6,
     modelEsZamanli: c.modelEsZamanli || 2,  // EVREN: hesap başına model başına eşzamanlı istek sınırı
-    alan: String(c.alan || "").trim(),        // tezin alanı (ör. "fen bilgisi eğitimi"); ajan talimatlarına eklenir
+    alan: String(c.alan || "").trim(),
+    rol: PROFIL.rol[c.rol] ? c.rol : "lisansustu",
+    belgeTuru: PROFIL.belge[c.belgeTuru] ? c.belgeTuru : "tez",
+    alanAilesi: PROFIL.aile[c.alanAilesi] ? c.alanAilesi : "egitim_sosyal",
+    atifStili: PROFIL.atif.includes(c.atifStili) ? c.atifStili : "APA 7",        // tezin alanı (ör. "fen bilgisi eğitimi"); ajan talimatlarına eklenir
+    ozetModelleri: Array.isArray(c.ozetModelleri) && c.ozetModelleri.length ? c.ozetModelleri : ["qwen3.8-flash-next", "deepseek-v4.1-flash", "gemma-4-31b"], // tez özetleri bu modellere dağıtılır
     otoKapanDakika: c.otoKapanDakika ?? 3   // pencere kapalı ve iş yokken bu kadar dakika sonra kendini kapatır (0 = hiç)
   };
 }
 const AYAR = ayarYukle();
-function sistemi(ajan) { return String(ajan.sistem || "").split("{{ALAN}}").join(AYAR.alan ? AYAR.alan + " alanında " : ""); }
+function profilMetni() {
+  const r = PROFIL.rol[AYAR.rol], b = PROFIL.belge[AYAR.belgeTuru], f = PROFIL.aile[AYAR.alanAilesi];
+  return `KULLANICI VE BELGE: ${r.aciklama} Üzerinde çalışılan belge: ${b.ad}${AYAR.alan ? "; alan: " + AYAR.alan : ""} (${f.ad}). ${b.yapi} Atıf stili: ${AYAR.atifStili}.`;
+}
+function sistemi(ajan) {
+  const b = PROFIL.belge[AYAR.belgeTuru], f = PROFIL.aile[AYAR.alanAilesi];
+  const yer = { PROFIL: profilMetni(), ALAN: AYAR.alan ? AYAR.alan + " alanında " : "", VERITABANLARI: f.veritabanlari, YONTEM: f.yontem,
+    DEGERLENDIRICI: b.degerlendirici, SORU_BASLIGI: b.soruBasligi, ATIF: AYAR.atifStili, BELGE: b.ad };
+  return String(ajan.sistem || "").replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (k in yer ? yer[k] : m));
+}
+const belgeAdi = () => PROFIL.belge[AYAR.belgeTuru].ad;
 if (!AYAR.apiKey && !AYAR.mock) {
   console.log("\n!! config.json içinde apiKey boş. EVREN API anahtarınızı yazıp yeniden başlatın.\n");
 }
@@ -85,8 +140,17 @@ function zipGiris(buf, ad) {
 const varlik = s => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
 const BASLIK_DESEN = /^(BÖLÜM|BOLUM|KISIM)\b|^[IVX]+\.\s|^\d+(\.\d+){0,2}\.?\s+\S|^(ÖZET|ABSTRACT|ÖNSÖZ|GİRİŞ|YÖNTEM|BULGULAR|TARTIŞMA|SONUÇ|SONUÇ VE ÖNERİLER|KAYNAKÇA|KAYNAKLAR|EKLER|İÇİNDEKİLER|KURAMSAL ÇERÇEVE|İLGİLİ ARAŞTIRMALAR)\b/;
 // Dosyayı paragraflara ayırır; her paragrafın başlık olup olmadığını işaretler
+const paragrafOnbellek = new Map(); // yol@mtime → paragraflar (büyük .docx her okumada yeniden açılmasın)
 function paragraflar(goreli) {
   const p = guvenliYol(goreli);
+  let anahtar = null;
+  try { const st = fs.statSync(p); anahtar = p + "@" + st.mtimeMs + "@" + st.size; } catch {}
+  if (anahtar && paragrafOnbellek.has(anahtar)) return paragrafOnbellek.get(anahtar);
+  const sonuc = paragraflarOku(p);
+  if (anahtar) { if (paragrafOnbellek.size > 40) paragrafOnbellek.delete(paragrafOnbellek.keys().next().value); paragrafOnbellek.set(anahtar, sonuc); }
+  return sonuc;
+}
+function paragraflarOku(p) {
   const ext = path.extname(p).toLowerCase();
   if (ext === ".docx") {
     const xml = zipGiris(fs.readFileSync(p), "word/document.xml");
@@ -227,8 +291,10 @@ const ARAC_ACIKLAMA = `
  "eylem": "dosya_oku" | "bolum_oku" | "not_yaz" | "bitir",
  "yol": "dosya_oku/bolum_oku/not_yaz için çalışma klasörüne göre yol (not_yaz için notlar/ altında .md)",
  "bolum": "bolum_oku için bölüm numarası (uzun tezlerde)",
- "icerik": "not_yaz için notun içeriği; bitir için koordinatöre raporun (madde madde, somut)"}
-Kurallar: Önce gerekli dosyaları oku (aynı dosyayı/bölümü tekrar okuma). Uzun dosyalarda (tez) dosya_oku yerine bolum_oku ile ilgili bölümleri oku. Geri bildirimlerinde her sorunun YERİNİ (bölüm adı/numarası ve kısa alıntı) belirt. Uzun çıktıları not_yaz ile notlar/ klasörüne kaydet, raporda dosya adını belirt. En fazla birkaç adımda bitir.`;
+ "icerik": "not_yaz için notun içeriği; bitir için koordinatöre raporun (madde madde, somut)",
+ "not_yol": "yalnızca bitir ile: ayrıntılı notunu da kaydetmek istiyorsan notlar/ altında .md yolu",
+ "not_icerik": "yalnızca bitir ile: kaydedilecek ayrıntılı not"}
+Kurallar: Görevle ilgili dosyalar sana ÖNCEDEN OKUNMUŞ olarak verilebilir; onları tekrar okuma. Yalnızca eksik olanı oku (aynı dosyayı/bölümü tekrar okuma). Uzun dosyalarda (tez) dosya_oku yerine bolum_oku ile ilgili bölümleri oku. Geri bildirimlerinde her sorunun YERİNİ (bölüm adı/numarası ve kısa alıntı) belirt. Hızlı ol: işin bitince ayrıntılı notunu ve raporunu TEK yanıtta ver (eylem=bitir, icerik=rapor, not_yol+not_icerik=ayrıntılı not). not_yaz'ı yalnızca birden fazla ayrı not gerekiyorsa kullan.`;
 
 function tezProfili() {
   try { return "\n\nTEZ PROFİLİ VE YAZIM İLKELERİ (yazarın belirlediği, her işte geçerli):\n" + fs.readFileSync(path.join(AYAR.calisma, "tez-profili.md"), "utf8").slice(0, 6000); } catch { return ""; }
@@ -289,15 +355,44 @@ function aktifTezBaglami() {
 }
 
 // devam: { mesajlar, adim, kaydet(mesajlar, adim) } — yeniden başlatmada görev kaldığı adımdan sürer
-async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam) {
+// Görev metninde adı geçen dosyaları önceden okur: ajan "dosyayı oku" için ayrı bir model çağrısı harcamasın.
+const ON_YUKLEME_SINIRI = 60000;
+function onYukleme(ajan, gorev, ekBloklar) {
+  const bloklar = [], okunan = [];
+  let toplam = 0;
+  const ekle = (baslik, metin, anahtar) => {
+    if (toplam + metin.length > ON_YUKLEME_SINIRI) return;
+    toplam += metin.length; okunan.push(anahtar);
+    const olcum = ajan.id === "editor" ? cumleOlcumu(metin) : "";
+    bloklar.push(`### ${baslik}\n"""\n${metin}\n"""${olcum}`);
+  };
+  for (const b of ekBloklar || []) ekle(b.baslik, b.metin, b.anahtar);
+  const metin = String(gorev || "");
+  for (const d of dosyaListesi()) {
+    if (d.yol.startsWith("notlar/") && !metin.includes(d.yol)) continue;
+    if (!metin.includes(d.yol) && !(path.basename(d.yol).length > 6 && metin.includes(path.basename(d.yol)))) continue;
+    try {
+      const t = dosyaMetni(d.yol);
+      if (t.length > 45000) { bloklar.push(`### ${d.yol}\n(Uzun dosya; ilgili bölümleri bolum_oku ile oku. Bölümler:\n${bolumListesiMetni(d.yol)})`); continue; }
+      ekle(d.yol, t, d.yol);
+    } catch {}
+    if (toplam >= ON_YUKLEME_SINIRI) break;
+  }
+  return { metin: bloklar.length ? "\n\nÖNCEDEN OKUNAN DOSYALAR (tekrar okuma):\n" + bloklar.join("\n\n") : "", okunan };
+}
+
+async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam, ekBloklar) {
   const dosyalar = dosyaListesi().map(d => d.yol).join("\n") || "(boş)";
+  const on = devam && devam.mesajlar && devam.mesajlar.length ? { metin: "", okunan: [] } : onYukleme(ajan, gorev, ekBloklar);
+  for (const y of on.okunan) gunluk(ajan.id, null, "📖 " + y + " okundu");
   const mesajlar = devam && devam.mesajlar && devam.mesajlar.length ? devam.mesajlar : [
     { role: "system", content: sistemi(ajan) + "\n" + ARAC_ACIKLAMA },
-    { role: "user", content: `Koordinatörden görev: ${gorev}\n\nYazarla son konuşma özeti:\n${baglam}\n\nÇalışma klasöründeki dosyalar:\n${dosyalar}${aktifTezBaglami()}` }
+    { role: "user", content: `Koordinatörden görev: ${gorev}\n\nYazarla son konuşma özeti:\n${baglam}\n\nÇalışma klasöründeki dosyalar:\n${dosyalar}${aktifTezBaglami()}${on.metin}` }
   ];
   const kaydetAdim = a => { if (devam && devam.kaydet) devam.kaydet(mesajlar, a); };
   durum(ajan.id, "dusunuyor", devam && devam.adim ? `Kaldığım yerden devam ediyorum (adım ${devam.adim + 1})` : "Görevi inceliyorum…");
-  const okunan = new Set();
+  const okunan = new Set(on.okunan);
+  if (on.okunan.length) durum(ajan.id, "okuyor", "Dosyayı okuyorum", on.okunan.some(y => y.startsWith("kaynaklar")) ? "kutuphane" : "masa");
   for (let adim = (devam && devam.adim) || 0; adim < (maxAdim || AYAR.maxAdim); adim++) {
     kaydetAdim(adim);
     const ham = await llm(ajan.model, mesajlar, { tur: "ajan", ajan: ajan.id, adim, okunan: [...okunan] });
@@ -340,6 +435,17 @@ async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam) {
       mesajlar.push({ role: "user", content: `${yol} kaydedildi. Devam et ya da bitir.` });
     } else {
       durum(ajan.id, "yaziyor", kisa || "Raporu hazırlıyorum");
+      if (k.not_icerik) { // not + rapor tek adımda
+        let yol = String(k.not_yol || `notlar/${ajan.id}.md`);
+        if (!yol.startsWith("notlar/")) yol = "notlar/" + path.basename(yol);
+        if (!/\.md$/i.test(yol)) yol += ".md";
+        try {
+          const p = guvenliYol(yol); fs.mkdirSync(path.dirname(p), { recursive: true });
+          fs.writeFileSync(p, `<!-- ${ajan.ad} (${ajan.unvan}) — ${new Date().toLocaleString("tr-TR")} -->\n\n` + k.not_icerik);
+          gunluk(ajan.id, null, "📝 " + yol + " kaydedildi"); yay("dosyalar", dosyaListesi());
+          return (k.icerik || ham) + (String(k.icerik || "").includes(yol) ? "" : `\n\n(Ayrıntılı not: ${yol})`);
+        } catch {}
+      }
       return k.icerik || ham;
     }
     if (kisa) durum(ajan.id, durumlar[ajan.id].durum, kisa, durumlar[ajan.id].yer);
@@ -390,7 +496,6 @@ Selamlaşma, kısa soru ya da netleştirme gereken durumlarda görev verme, yaza
   durum("koordinator", "toplanti", "Ekibi topluyorum");
   isAta("koordinator", `${gorevler.length} kişilik ekip işini yönetiyor`, true);
   for (const g of gorevler) { gunluk("koordinator", g.ajan, g.gorev); isAta(g.ajan, g.gorev, true); durum(g.ajan, "toplanti", "Görev alıyorum"); }
-  await bekle(4500); // ajanlar toplantı masasına yürüsün
 
   const baglam = baglamOzeti();
   const sonuclar = await Promise.all(gorevler.map(async g => {
@@ -446,6 +551,21 @@ function notYaz(yol, baslik, icerik) {
   yay("dosyalar", dosyaListesi());
 }
 
+// Uzmanın işine yarayan bölümleri seçer (başlığa göre); model bunları ayrıca istemek için çağrı harcamaz
+const UZMAN_BOLUMLERI = {
+  yontem: /yöntem|method|desen|örneklem|çalışma grubu|katılımc|veri toplama|veri analiz|araç|ölçek|deney|malzeme|tasarım süreci/i,
+  literatur: /kuram|literatür|alanyazın|ilgili (araştırma|çalışma)|kavramsal|tartışma|giriş|önceki çalışma|related work/i,
+  apa: /kaynak|references|bibliography|giriş|tartışma/i,
+  hakem: /amaç|problem|soru|hipotez|sonuç|tartışma|bulgu|özet|abstract/i,
+  editor: /giriş|yöntem|sonuç|tartışma|özet/i
+};
+function ilgiliBolumler(bolumler, ajanId, yol) {
+  const re = UZMAN_BOLUMLERI[ajanId]; if (!re) return [];
+  let secili = bolumler.filter(b => re.test(b.baslik));
+  if (ajanId === "editor") secili = secili.slice(0, 3).map(b => ({ ...b, metin: b.metin.slice(0, 12000) })); // örneklem
+  return secili.map(b => ({ baslik: `${yol} → bölüm ${b.no}: ${b.baslik}`, metin: b.metin, anahtar: yol + "#" + b.no }));
+}
+
 async function tezAnalizi(yol) {
   const bolumler = bolumle(yol), n = bolumler.length;
   const ad = path.basename(yol, path.extname(yol));
@@ -457,16 +577,17 @@ async function tezAnalizi(yol) {
   durum("koordinator", "toplanti", "Tez analizi başlıyor!");
   for (const a of EKIP) { durum(a.id, "toplanti", "Tezi dağıtıyoruz"); gunluk("koordinator", a.id, `${ad} tezini birlikte okuyoruz`); }
   ilerleme("Ekip toplanıyor", 2);
-  await bekle(4500);
 
   // 1) Bölüm bölüm okuma ve özet
   let biten = 0;
-  const ozetler = await sinirliParalel(bolumler, 6, async (b, i) => {
-    const ajan = EKIP[i % EKIP.length];
+  // EVREN model başına 2 eşzamanlı istek verir: özetleri birkaç modele dağıtınca paralellik katlanır
+  const havuz = AYAR.ozetModelleri;
+  const ozetler = await sinirliParalel(bolumler, havuz.length * AYAR.modelEsZamanli, async (b, i) => {
+    const ajan = EKIP[i % EKIP.length], ozetModeli = havuz[i % havuz.length];
     isAta(ajan.id, `Tezi okuyor: bölüm ${b.no}/${n}`, true);
     durum(ajan.id, "okuyor", `Bölüm ${b.no}/${n}: ${b.baslik.slice(0, 28)}`);
-    const ozet = await llm("qwen3.8-flash-next", [
-      { role: "system", content: `Bir yüksek lisans tezinin tek bölümünü okuyup analitik özet çıkaran titiz bir araştırmacısın. Türkçe yaz. Uydurma; yalnızca metinde olanı aktar.` },
+    const ozet = await llm(ozetModeli, [
+      { role: "system", content: `Bir ${belgeAdi()} belgesinin tek bölümünü okuyup analitik özet çıkaran titiz bir araştırmacısın. Türkçe yaz. Uydurma; yalnızca metinde olanı aktar.` },
       { role: "user", content: `Tez: ${ad}\nBölüm ${b.no}/${n}: ${b.baslik}\n\nMetin:\n"""\n${b.metin}\n"""\n\nŞu başlıklarla kısa ve yoğun bir not çıkar:\n- Bu bölümde ne yapılıyor (2-3 cümle)\n- Temel iddialar / bulgular\n- Atıf yapılan önemli kaynaklar (yazar-yıl)\n- Kullanılan kavramlar, ölçekler, veriler\n- Dikkat çeken olası sorunlar (tutarsızlık, desteklenmeyen iddia, eksik)` }
     ], { tur: "bolumozet", no: b.no, baslik: b.baslik, ajan: ajan.id });
     biten++; ilerleme(`Tez okunuyor (${biten}/${n} bölüm)`, 5 + Math.round(biten / n * 40));
@@ -482,7 +603,7 @@ async function tezAnalizi(yol) {
   ilerleme("Tez haritası çıkarılıyor", 50);
   const harita = await llm(KOORD.model, [
     { role: "system", content: sistemi(KOORD) },
-    { role: "user", content: `Aşağıda bir yüksek lisans tezinin bölüm bölüm özetleri var. Bu tezin "haritasını" Markdown olarak çıkar. Ekip sonraki tüm çalışmalarda bu haritayı kullanacak, bu yüzden doğru ve yoğun ol:\n# Tez Haritası: (başlık/konu)\n## Araştırma problemi ve amacı\n## Araştırma soruları / hipotezler (metindeki haliyle)\n## Kuramsal çerçeve ve temel kavramlar\n## Yöntem (desen, katılımcılar, veri toplama araçları, analiz)\n## Temel bulgular\n## Sonuç ve öneriler\n## Bölüm yapısı (her bölüm 1 satır)\n## İlk izlenim: güçlü yanlar ve göze çarpan riskler\n\nÖzetler:\n${ozetler.join("\n\n").slice(0, 120000)}` }
+    { role: "user", content: `Aşağıda bir ${belgeAdi()} belgesinin bölüm bölüm özetleri var. Bu belgenin "haritasını" Markdown olarak çıkar. Ekip sonraki tüm çalışmalarda bu haritayı kullanacak, bu yüzden doğru ve yoğun ol:\n# Tez Haritası: (başlık/konu)\n## Araştırma problemi ve amacı\n## Araştırma soruları / hipotezler (metindeki haliyle)\n## Kuramsal çerçeve ve temel kavramlar\n## Yöntem (desen, katılımcılar, veri toplama araçları, analiz)\n## Temel bulgular\n## Sonuç ve öneriler\n## Bölüm yapısı (her bölüm 1 satır)\n## İlk izlenim: güçlü yanlar ve göze çarpan riskler\n\nÖzetler:\n${ozetler.join("\n\n").slice(0, 120000)}` }
   ], { tur: "harita" });
   notYaz(`notlar/${ad}-tez-haritasi.md`, "Tez haritası", harita);
   oturum.aktifTez = { yol, harita, t: Date.now() }; kaydet();
@@ -490,21 +611,21 @@ async function tezAnalizi(yol) {
 
   // 3) Uzman incelemeleri
   const gorevler = {
-    hakem: "Tezi jüri gözüyle bütün olarak değerlendir: problem-amaç-soru-yöntem-bulgu-sonuç tutarlılığı, desteklenmeyen iddialar, bulgu ile tartışma arasındaki bağ, eksik bölümler ve jüride sorulabilecek sorular.",
-    yontem: "Yöntem bölümünü ayrıntılı incele: desenin sorulara uygunluğu, örneklem/çalışma grubu, veri toplama araçlarının geçerlik-güvenirliği, analiz yöntemi, etik izinler ve araştırmanın sınırlılıkları.",
-    literatur: "Kuramsal çerçeve ve ilgili araştırmalar kısmını incele: literatürün güncelliği ve kapsamı, eksik kalan önemli tartışmalar, ulusal-uluslararası denge, tartışma bölümünde literatürle ilişkilendirme düzeyi. kaynaklar/ klasöründe ilgili kaynak varsa karşılaştır; yeni kaynak önerisini 'aranacak konu' olarak ver.",
-    editor: "Tezin dil ve akademik üslubunu incele. Giriş, yöntem ve sonuç bölümlerinden örneklem al; tekrar eden dil sorunlarını kalıp olarak raporla (alıntı + açıklama + düzeltme yönü).",
-    apa: "Metin içi atıflar ile kaynakça bölümünü karşılaştır; eksik/fazla kaynakları ve APA 7 biçim hatalarını listele."
+    hakem: `Belgeyi ${PROFIL.belge[AYAR.belgeTuru].degerlendirici} gözüyle bütün olarak değerlendir: problem-amaç-soru-yöntem-bulgu-sonuç tutarlılığı, desteklenmeyen iddialar, bulgu ile tartışma arasındaki bağ, eksik bölümler ve '${PROFIL.belge[AYAR.belgeTuru].soruBasligi}'.`,
+    yontem: `Yöntem (ya da tasarım/uygulama) kısmını ayrıntılı incele: yaklaşımın sorulara ve amaca uygunluğu, örneklem/veri ya da deney düzeneği, ölçüm ve doğrulama, analiz, etik ve izinler, sınırlılıklar. Bu alanda öne çıkanlar: ${PROFIL.aile[AYAR.alanAilesi].yontem}.`,
+    literatur: "Kuramsal çerçeve / ilgili çalışmalar kısmını incele: literatürün güncelliği ve kapsamı, eksik kalan önemli tartışmalar, ulusal-uluslararası denge, tartışma bölümünde literatürle ilişkilendirme düzeyi. kaynaklar/ klasöründe ilgili kaynak varsa karşılaştır; yeni kaynak önerisini 'aranacak konu' olarak ver.",
+    editor: "Belgenin dil ve akademik üslubunu incele. Giriş, yöntem ve sonuç bölümlerinden örneklem al; tekrar eden dil sorunlarını kalıp olarak raporla (alıntı + açıklama + düzeltme yönü).",
+    apa: `Metin içi atıflar ile kaynakça bölümünü karşılaştır; eksik/fazla kaynakları ve ${AYAR.atifStili} biçim hatalarını listele.`
   };
   const ekip = EKIP.filter(a => gorevler[a.id]);
-  const etiket = { hakem: "Tezin bütünlüğünü jüri gözüyle inceliyor", yontem: "Yöntem bölümünü inceliyor", literatur: "Literatür ve kuramsal çerçeveyi inceliyor", editor: "Dil ve akademik üslubu inceliyor", apa: "Atıf ve kaynakçayı denetliyor" };
+  const etiket = { hakem: "Belgenin bütünlüğünü inceliyor", yontem: "Yöntem bölümünü inceliyor", literatur: "Literatür ve kuramsal çerçeveyi inceliyor", editor: "Dil ve akademik üslubu inceliyor", apa: "Atıf ve kaynakçayı denetliyor" };
   for (const a of ekip) isAta(a.id, etiket[a.id], true);
   let ub = 0;
   ilerleme("Uzmanlar inceliyor", 55);
   const raporlar = await Promise.all(ekip.map(async ajan => {
     const notYolu = `notlar/${ad}-gelistirme-${ajan.id}.md`;
     try {
-      const r = await ajanCalistir(ajan, gorevler[ajan.id] + ` Ayrıntılı bulgularını not_yaz ile ${notYolu} dosyasına yaz. Her madde için: yer (bölüm), sorun, neden önemli, yazarın yapabileceği. Metni yeniden yazma.`, baglamOzeti(), 8);
+      const r = await ajanCalistir(ajan, gorevler[ajan.id] + ` Ayrıntılı bulgularını ${notYolu} dosyasına yaz (bitir ile not_yol/not_icerik). Her madde için: yer (bölüm), sorun, neden önemli, yazarın yapabileceği. Metni yeniden yazma.`, baglamOzeti(), 8, null, ilgiliBolumler(bolumler, ajan.id, yol));
       if (!fs.existsSync(guvenliYol(notYolu))) notYaz(notYolu, `${ajan.ad} (${ajan.unvan})`, r);
       durum(ajan.id, "konusuyor", "Raporu Defne'ye iletiyorum", "toplanti");
       gunluk(ajan.id, "koordinator", r);
@@ -527,7 +648,7 @@ async function tezAnalizi(yol) {
   ilerleme("", 100);
 
   const kritik = (plan.match(/\|\s*\d+\s*\|\s*Kritik/gi) || []).length;
-  koordinatorYanit(`**${ad}** tezini ekipçe okuduk (${n} bölüm). Artık sonraki tüm konuşmalarda bu tezi bağlam olarak kullanıyoruz.\n\n` +
+  koordinatorYanit(`**${ad}** belgesini ekipçe okuduk (${n} bölüm). Artık sonraki tüm konuşmalarda bu belgeyi bağlam olarak kullanıyoruz.\n\n` +
     `- Tez haritası: \`notlar/${ad}-tez-haritasi.md\`\n- Bölüm özetleri: \`notlar/${ad}-bolum-ozetleri.md\`\n- Uzman notları: ${ekip.map(a => "`notlar/" + ad + "-gelistirme-" + a.id + ".md`").join(", ")}\n- **Geliştirme planı:** \`notlar/${ad}-gelistirme-plani.md\`${kritik ? ` (${kritik} kritik madde)` : ""}\n\n` +
     (plan.split(/\n## /)[1] ? "## " + plan.split(/\n## /)[1] + "\n\n" : "") + "Planın tamamını Dosyalar sekmesinden açabilirsiniz. Hangi maddeden başlamak istersiniz?");
 }
@@ -653,6 +774,14 @@ function anahtarKaydet(anahtar) {
   c.apiKey = anahtar; fs.writeFileSync(p, JSON.stringify(c, null, 2));
   AYAR.apiKey = anahtar;
 }
+function profilKaydet(p) {
+  const yol = path.join(VERI, "config.json");
+  let c = {}; try { c = JSON.parse(fs.readFileSync(yol, "utf8")); } catch {
+    try { c = JSON.parse(fs.readFileSync(path.join(ROOT, "config.ornek.json"), "utf8")); } catch {}
+  }
+  for (const k of ["rol", "belgeTuru", "alanAilesi", "atifStili", "alan"]) if (k in p) { c[k] = p[k]; AYAR[k] = p[k]; }
+  fs.writeFileSync(yol, JSON.stringify(c, null, 2));
+}
 function alanKaydet(alan) {
   const p = path.join(VERI, "config.json");
   let c = {}; try { c = JSON.parse(fs.readFileSync(p, "utf8")); } catch {
@@ -679,6 +808,9 @@ function kurulumDurumu() {
     evren: { var: !!AYAR.apiKey, maske: maske(AYAR.apiKey), mock: AYAR.mock },
     claude: claudeDurumu(),
     alan: AYAR.alan,
+    profil: { rol: AYAR.rol, belgeTuru: AYAR.belgeTuru, alanAilesi: AYAR.alanAilesi, atifStili: AYAR.atifStili, alan: AYAR.alan,
+      secenekler: { rol: Object.fromEntries(Object.entries(PROFIL.rol).map(([k, v]) => [k, v.ad])), belge: Object.fromEntries(Object.entries(PROFIL.belge).map(([k, v]) => [k, v.ad])),
+        aile: Object.fromEntries(Object.entries(PROFIL.aile).map(([k, v]) => [k, v.ad])), atif: PROFIL.atif } },
     surum: surumBilgi, guncelleme: guncelDurum,
     node: process.version,
     eksik: !AYAR.apiKey && !AYAR.mock
@@ -744,6 +876,19 @@ const sunucu = http.createServer(async (req, res) => {
         console.log("  EVREN kullanım şartları kullanıcı tarafından onaylandı.");
         return json(res, 200, { ok: true });
       } catch (e) { return json(res, 502, { hata: "EVREN'e ulaşılamadı: " + e.message }); }
+    }
+    if (u.pathname === "/api/kurulum/profil" && req.method === "POST") {
+      if (req.headers["x-tez-ofisi"] !== "1") return json(res, 403, { hata: "yasak" });
+      const g = JSON.parse((await govdeOku(req, 1e4)).toString("utf8") || "{}");
+      const p = {};
+      if (PROFIL.rol[g.rol]) p.rol = g.rol;
+      if (PROFIL.belge[g.belgeTuru]) p.belgeTuru = g.belgeTuru;
+      if (PROFIL.aile[g.alanAilesi]) p.alanAilesi = g.alanAilesi;
+      if (PROFIL.atif.includes(g.atifStili)) p.atifStili = g.atifStili;
+      if (typeof g.alan === "string") p.alan = g.alan.replace(/[\r\n{}`]/g, " ").trim().slice(0, 80);
+      profilKaydet(p);
+      yay("kurulum", kurulumDurumu());
+      return json(res, 200, { ok: true, profil: profilMetni() });
     }
     if (u.pathname === "/api/kurulum/alan" && req.method === "POST") {
       if (req.headers["x-tez-ofisi"] !== "1") return json(res, 403, { hata: "yasak" });

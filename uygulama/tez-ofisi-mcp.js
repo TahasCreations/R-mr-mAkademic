@@ -23,7 +23,7 @@ function baglantiKaydet(istemci) {
   } catch {}
 }
 
-const TALIMAT = `Tez Ofisi: lisansüstü tez için çok ajanlı araştırma ve geri bildirim ekibi (tezin alanı ofis_durumu çıktısında kurulum.alan olarak yazar). Sen (Claude) ekibin ana beynisin.
+const TALIMAT = `Tez Ofisi: tez, makale, proje önerisi ve teknik raporlar için çok ajanlı araştırma ve geri bildirim ekibi. Kullanıcının rolü (öğrenci, danışman, araştırmacı), belge türü, alanı ve atıf stili ofis_durumu çıktısında kurulum.profil olarak yazar; yanıtlarını buna göre uyarla. Sen (Claude) ekibin ana beynisin.
 Ekip EVREN modelleriyle çalışır: literatur (Kerem), yontem (Selin), hakem (Murat), editor (Elif), apa (Can), koordinator (Defne, panelde yazarla konuşur).
 Çalışma şekli:
 1) ofis_durumu ile başla: aktif tez, dosyalar, panel sohbetinin son mesajları.
@@ -88,7 +88,8 @@ async function cagir(ad, a) {
     const n = a.mesaj_sayisi || 10;
     return [
       `Mod: ${s.mock ? "DENEME (EVREN'e gitmiyor)" : s.anahtarVar ? "EVREN bağlı" : "EVREN API ANAHTARI YOK: kullanıcı kendi anahtarını Tez Ofisi panelindeki Kurulum ekranından girmeli; o zamana kadar ajanlar çalışmaz"} · Ekip ${s.mesgul ? "panelden gelen bir iş üzerinde" : "müsait"}`,
-      `Aktif tez: ${s.aktifTez || "(yok — taslak/ altındaki tezi tez_analizi_baslat ile analiz ettirebilirsin)"}`,
+      `Profil: ${(() => { const p = (s.kurulum || {}).profil || {}, o = p.secenekler || {}; return [o.rol && o.rol[p.rol], o.belge && o.belge[p.belgeTuru], p.alan || (o.aile && o.aile[p.alanAilesi]), p.atifStili].filter(Boolean).join(" · ") || "(ayarlanmamış)"; })()}`,
+      `Aktif belge: ${s.aktifTez || "(yok — taslak/ altındaki belgeyi tez_analizi_baslat ile analiz ettirebilirsin)"}`,
       `Token: ${s.kullanim.girdi + s.kullanim.cikti} (${s.kullanim.istek} istek)`,
       "", "Ajanlar:", ...s.ajanlar.map(x => `- ${x.id} (${x.ad}, ${x.unvan}, ${x.model}): ${x.durum}${x.metin ? " — " + x.metin : ""}`),
       "", "Dosyalar:", ...(s.dosyalar.length ? s.dosyalar.map(f => `- ${f.yol} (${Math.round(f.boyut / 1024)} KB)`) : ["(boş)"]),
