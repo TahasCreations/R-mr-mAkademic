@@ -1,0 +1,11 @@
+{
+  "apiKey": "",
+  "baseUrl": "https://evren-llmapi.ssyz.org.tr/v1",
+  "port": 3737,
+  "calismaKlasoru": "calisma",
+  "tarayiciAc": true,
+  "ajanMaxAdim": 6,
+  "modelEsZamanli": 2,
+  "mock": false,
+  "otoKapanDakika": 3
+}

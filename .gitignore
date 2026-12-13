@@ -1,0 +1,12 @@
+# Gizli bilgiler: EVREN API anahtarı burada. ASLA yüklenmez.
+config.json
+
+# Tez çalışması (sohbet, notlar, kaynaklar, taslaklar, kayıtlar) her bilgisayarda yerel kalır.
+# GitHub'a yalnızca uygulamanın kodu gider; böylece otomatik güncelleme notlarla çakışmaz.
+calisma/
+
+# Genel
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
