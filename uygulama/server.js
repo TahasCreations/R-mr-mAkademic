@@ -9,24 +9,25 @@ const { exec, spawn } = require("child_process");
 const GUNCEL = require("./guncelleme");
 const CLAUDE_KUR = require("./mcp-kur");
 
-const ROOT = __dirname;
+const ROOT = __dirname;                       // uygulama/ (kod)
+const VERI = path.resolve(__dirname, "..");   // kurulum klasörü: config.json ve calisma/ burada; güncelleme bunlara dokunmaz
 const AJANLAR = require("./agents");
 
 // ---------- Ayarlar ----------
 function ayarYukle() {
-  const p = path.join(ROOT, "config.json");
+  const p = path.join(VERI, "config.json");
   let c = {};
   try { c = JSON.parse(fs.readFileSync(p, "utf8")); } catch (e) { console.log("config.json okunamadı, varsayılanlar kullanılıyor."); }
   return {
     apiKey: process.env.EVREN_API_KEY || c.apiKey || "",
     baseUrl: (c.baseUrl || "https://evren-llmapi.ssyz.org.tr/v1").replace(/\/$/, ""),
     port: Number(process.env.PORT || c.port || 3737),
-    calisma: path.resolve(ROOT, c.calismaKlasoru || "calisma"),
+    calisma: path.resolve(VERI, c.calismaKlasoru || "calisma"),
     tarayiciAc: c.tarayiciAc !== false,
     mock: process.env.TEZ_MOCK === "1" || c.mock === true,
     maxAdim: c.ajanMaxAdim || 6,
     modelEsZamanli: c.modelEsZamanli || 2,  // EVREN: hesap başına model başına eşzamanlı istek sınırı
-    alan: String(c.alan || "").trim(),        // tezin alanı (ör. "sınıf öğretmenliği"); ajan talimatlarına eklenir
+    alan: String(c.alan || "").trim(),        // tezin alanı (ör. "fen bilgisi eğitimi"); ajan talimatlarına eklenir
     otoKapanDakika: c.otoKapanDakika ?? 3   // pencere kapalı ve iş yokken bu kadar dakika sonra kendini kapatır (0 = hiç)
   };
 }
@@ -239,7 +240,46 @@ function cumleOlcumu(metin) {
   const kel = cumleler.map(c => c.split(" ").length), ort = kel.reduce((a, b) => a + b, 0) / kel.length;
   const uzun = cumleler.map((c, i) => [kel[i], c]).filter(x => x[0] > 25).sort((a, b) => b[0] - a[0]);
   return `\n\n[Otomatik cümle ölçümü] ${cumleler.length} cümle, ortalama ${ort.toFixed(1)} kelime; 25 kelimeyi aşan ${uzun.length} cümle (%${Math.round(uzun.length / cumleler.length * 100)}).` +
-    (uzun.length ? "\nEn uzunlar:\n" + uzun.slice(0, 12).map(x => `- (${x[0]} kelime) ${x[1].slice(0, 300)}`).join("\n") : "");
+    (uzun.length ? "\nEn uzunlar:\n" + uzun.slice(0, 12).map(x => `- (${x[0]} kelime) ${x[1].slice(0, 300)}`).join("\n") : "") +
+    kalipOlcumu(cumleler);
+}
+// Klişe/dolgu ifadeler ve tekdüze cümle başlangıçları (sayım kesin olsun diye kodla yapılır; yorum Elif'e kalır)
+const KALIPLAR = [
+  ["önemli bir rol oyna", /önemli (bir )?rol oyna/gi], ["büyük önem taşı", /büyük (bir )?önem taşı/gi], ["önem arz et", /önem arz et/gi],
+  ["günümüzde (hızla) gelişen/değişen", /günümüzde (hızla |giderek )?(gelişen|değişen|artan)/gi], ["son yıllarda giderek", /son yıllarda (giderek|hızla)/gi],
+  ["göz ardı edilemez", /göz ardı edile(mez|memektedir)/gi], ["kaçınılmaz bir", /kaçınılmaz (bir|hale)/gi], ["söz konusu olmaktadır", /söz konusu olmaktadır/gi],
+  ["bu bağlamda", /bu bağlamda/gi], ["bu doğrultuda", /bu doğrultuda/gi], ["bu çerçevede", /bu çerçevede/gi], ["sonuç olarak", /sonuç olarak/gi],
+  ["bununla birlikte", /bununla birlikte/gi], ["öte yandan", /öte yandan/gi], ["ayrıca", /(^|[\s(])ayrıca[\s,]/gi],
+  ["dikkat çekmektedir", /dikkat çekmektedir/gi], ["ele alınmaktadır", /ele alınmaktadır/gi], ["katkı sağlamaktadır", /katkı sağla(maktadır|yacaktır)/gi],
+  ["olduğu düşünülmektedir", /olduğu düşünülmektedir/gi], ["olduğu görülmektedir", /olduğu görülmektedir/gi],
+  ["son derece", /son derece/gi], ["kritik öneme", /kritik (bir )?öneme/gi], ["devrim niteliğinde", /devrim niteliğinde/gi],
+  ["belirtmek gerekir ki", /belirtmek gerekir( ki)?/gi], ["ifade etmek gerekir", /[iİ]fade etmek gerekir/gi], ["aşağıda görüleceği üzere", /(aşağıda|yukarıda) (görüleceği|belirtildiği) (üzere|gibi)/gi],
+  ["kaynaksız 'araştırmacılar/alanyazında'", /(araştırmacılar(ca)? (tarafından )?(belirtilmektedir|vurgulanmaktadır|ifade edilmektedir)|alanyazında (sıkça|sıklıkla) (vurgulanmaktadır|belirtilmektedir))/gi],
+  ["ile ilişkilidir/bağlantılıdır", /ile (ilişkili|ilişkilendirilmekte|bağlantılı)(dir| olduğu)?/gi], ["işlevi görmektedir", /[iİ]şlevi görmektedir/gi], ["niteliği taşımaktadır", /niteliği(ni)? taşımaktadır/gi],
+  ["özünde", /(^|\s)özünde\s/gi], ["temel mimari / kilit taşı", /(temel mimarisi|kilit taşı)/gi], ["çığır açan / dönüm noktası", /(çığır açan|dönüm noktası)/gi],
+  ["içi boş sıfat (kritik/hayati/kapsamlı/derinlemesine/bütüncül)", /(^|\s)(kritik|hayati|kapsamlı|derinlemesine|bütüncül)\s/gi],
+  ["gözler önüne sererek / önemini vurgulayarak", /(gözler önüne serer(ek|ken)|önemini vurgulayarak)/gi],
+  ["uzmanlar belirtmektedir / genel kabul gör-", /(uzmanlar(ca)? (belirtmektedir|vurgulamaktadır)|genel kabul gör(dü|mekte))/gi],
+  ["yanlış anlaşılmamalıdır / kimileri aksini", /(yanlış anlaşılmamalıdır|kimileri aksini)/gi],
+  ["işte asıl mesele", /[iİ]şte asıl (mesele|sorun)/gi],
+  ["üst üste olasılık (muhtemelen/belki … -ebil … düşünülmektedir)", /(muhtemelen|belki|olasılıkla)[^.]{0,60}(abil|ebil)[^.]{0,40}(düşünülmektedir|söylenebilir)/gi],
+  ["uzun tire (—)", /—/g]
+];
+function kalipOlcumu(cumleler) {
+  const metin = cumleler.join(" ");
+  const sayim = KALIPLAR.map(([ad, re]) => [ad, (metin.match(re) || []).length]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  const maktadir = (metin.match(/\S+(m[ae]ktedir|maktadır)\b/gi) || []).length;
+  // ardışık cümlelerin aynı kelimeyle başlaması
+  let tekrar = 0; const ornek = [];
+  for (let i = 1; i < cumleler.length; i++) {
+    const a = cumleler[i - 1].split(" ")[0].toLocaleLowerCase("tr"), b = cumleler[i].split(" ")[0].toLocaleLowerCase("tr");
+    if (a === b && a.length > 1) { tekrar++; if (ornek.length < 5) ornek.push(`"${cumleler[i].split(" ").slice(0, 6).join(" ")}…"`); }
+  }
+  if (!sayim.length && maktadir < 5 && !tekrar) return "";
+  return `\n[Otomatik kalıp ölçümü] ` +
+    (sayim.length ? "Kalıp ifadeler: " + sayim.map(x => `"${x[0]}" ×${x[1]}`).join(", ") + ". " : "") +
+    `-mektedir/-maktadır ile biten fiil: ${maktadir} (${(maktadir / cumleler.length).toFixed(2)}/cümle). ` +
+    (tekrar ? `Aynı kelimeyle başlayan ardışık cümle çifti: ${tekrar} (ör. ${ornek.join("; ")}).` : "");
 }
 function aktifTezBaglami() {
   const t = oturum.aktifTez;
@@ -572,7 +612,7 @@ function claudeDurum(d, metin, yer) {
 let guncelDurum = { aktif: false }, surumBilgi = null, guncelleniyor = false;
 GUNCEL.surum().then(v => { surumBilgi = v; }).catch(() => {});
 async function guncelKontrol() {
-  try { guncelDurum = await GUNCEL.kontrol(); yay("guncelleme", guncelDurum); } catch {}
+  try { guncelDurum = await GUNCEL.kontrol(); yay("guncelleme", guncelDurum); surumBilgi = await GUNCEL.surum(); } catch {}
   return guncelDurum;
 }
 setTimeout(guncelKontrol, 15000).unref();
@@ -583,7 +623,7 @@ function yenidenBaslat() {
   let log = "ignore";
   try { log = fs.openSync(path.join(AYAR.calisma, "sunucu.log"), "a"); } catch {}
   const c = spawn(process.execPath, [path.join(ROOT, "server.js")], {
-    cwd: ROOT, detached: true, stdio: ["ignore", log, log], windowsHide: true,
+    cwd: VERI, detached: true, stdio: ["ignore", log, log], windowsHide: true,
     env: Object.assign({}, process.env, { TEZ_NO_BROWSER: "1" })
   });
   c.unref();
@@ -606,7 +646,7 @@ async function evrenTest(anahtar) {
   } catch (e) { return { ok: false, mesaj: "EVREN'e ulaşılamadı (internet bağlantısını kontrol edin): " + e.message }; }
 }
 function anahtarKaydet(anahtar) {
-  const p = path.join(ROOT, "config.json");
+  const p = path.join(VERI, "config.json");
   let c = {}; try { c = JSON.parse(fs.readFileSync(p, "utf8")); } catch {
     try { c = JSON.parse(fs.readFileSync(path.join(ROOT, "config.ornek.json"), "utf8")); } catch {}
   }
@@ -614,7 +654,7 @@ function anahtarKaydet(anahtar) {
   AYAR.apiKey = anahtar;
 }
 function alanKaydet(alan) {
-  const p = path.join(ROOT, "config.json");
+  const p = path.join(VERI, "config.json");
   let c = {}; try { c = JSON.parse(fs.readFileSync(p, "utf8")); } catch {
     try { c = JSON.parse(fs.readFileSync(path.join(ROOT, "config.ornek.json"), "utf8")); } catch {}
   }
@@ -639,6 +679,7 @@ function kurulumDurumu() {
     evren: { var: !!AYAR.apiKey, maske: maske(AYAR.apiKey), mock: AYAR.mock },
     claude: claudeDurumu(),
     alan: AYAR.alan,
+    surum: surumBilgi, guncelleme: guncelDurum,
     node: process.version,
     eksik: !AYAR.apiKey && !AYAR.mock
   };

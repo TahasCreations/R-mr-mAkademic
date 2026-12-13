@@ -1,9 +1,12 @@
-# Gizli bilgiler: EVREN API anahtarı burada. ASLA yüklenmez.
+# ---- Kullanıcının kendi verisi: ASLA GitHub'a gitmez ----
+# EVREN API anahtarı ve kişisel ayarlar
 config.json
-
-# Tez çalışması (sohbet, notlar, kaynaklar, taslaklar, kayıtlar) her bilgisayarda yerel kalır.
-# GitHub'a yalnızca uygulamanın kodu gider; böylece otomatik güncelleme notlarla çakışmaz.
+# Tez çalışması: sohbet, notlar, kaynaklar, taslaklar, kayıtlar
 calisma/
+# Uygulamanın yerel kayıtları
+uygulama/.surum.json
+.guncelleme-gecici/
+*.yedek*
 
 # Genel
 node_modules/

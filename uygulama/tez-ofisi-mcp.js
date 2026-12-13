@@ -8,16 +8,17 @@ const path = require("path");
 const readline = require("readline");
 const { spawn } = require("child_process");
 
-const KLASOR = __dirname;
+const KLASOR = __dirname;                    // uygulama/
+const VERI = path.resolve(__dirname, ".."); // config.json ve calisma/ burada
 let PORT = 3737;
-try { PORT = JSON.parse(fs.readFileSync(path.join(KLASOR, "config.json"), "utf8")).port || 3737; } catch {}
+try { PORT = JSON.parse(fs.readFileSync(path.join(VERI, "config.json"), "utf8").replace(/^\uFEFF/, "")).port || 3737; } catch {}
 const URL_ = `http://127.0.0.1:${PORT}`;
 // Claude bu köprüyü gerçekten başlattığında kayıt bırakılır; panel "Bağlandı" bilgisini yalnızca buna dayanarak gösterir.
 function baglantiKaydet(istemci) {
   try {
     let calisma = "calisma";
-    try { calisma = JSON.parse(fs.readFileSync(path.join(KLASOR, "config.json"), "utf8").replace(/^\uFEFF/, "")).calismaKlasoru || calisma; } catch {}
-    const k = path.resolve(KLASOR, calisma); fs.mkdirSync(k, { recursive: true });
+    try { calisma = JSON.parse(fs.readFileSync(path.join(VERI, "config.json"), "utf8").replace(/^\uFEFF/, "")).calismaKlasoru || calisma; } catch {}
+    const k = path.resolve(VERI, calisma); fs.mkdirSync(k, { recursive: true });
     fs.writeFileSync(path.join(k, ".claude-baglanti.json"), JSON.stringify({ zaman: Date.now(), istemci: istemci || null }));
   } catch {}
 }
@@ -65,14 +66,14 @@ async function istek(yol, govde, yontem) {
   catch {
     if (!baslatildi) {
       baslatildi = true;
-      const vbs = path.join(KLASOR, "Tez Ofisi.vbs");
+      const vbs = path.join(KLASOR, "baslat.vbs");
       const c = process.platform === "win32" && fs.existsSync(vbs)
-        ? spawn("wscript.exe", [vbs], { cwd: KLASOR, detached: true, stdio: "ignore", windowsHide: true }) // gizli sunucu + uygulama penceresi
-        : spawn(process.execPath, [path.join(KLASOR, "server.js")], { cwd: KLASOR, detached: true, stdio: "ignore", windowsHide: true });
+        ? spawn("wscript.exe", [vbs], { cwd: VERI, detached: true, stdio: "ignore", windowsHide: true }) // gizli sunucu + uygulama penceresi
+        : spawn(process.execPath, [path.join(KLASOR, "server.js")], { cwd: VERI, detached: true, stdio: "ignore", windowsHide: true });
       c.unref();
     }
     for (let i = 0; i < 20 && !res; i++) { await bekle(500); try { res = await yap(); } catch {} }
-    if (!res) throw new Error("Tez Ofisi sunucusuna ulaşılamadı. Masaüstündeki tez-ofisi klasöründe 'Baslat (Windows).bat' ile başlatın.");
+    if (!res) throw new Error("Tez Ofisi sunucusuna ulaşılamadı. Masaüstündeki Tez Ofisi simgesiyle (ya da kurulum klasöründeki 'Tez Ofisi.bat' ile) başlatın.");
   }
   const v = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(v.hata || ("HTTP " + res.status));

@@ -33,6 +33,7 @@ function klasorler() {
   return [...new Set(k)];
 }
 const ayarYolu = (k = claudeKlasoru()) => path.join(k, "claude_desktop_config.json");
+const VERI = path.resolve(__dirname, ".."); // kurulum klasörü (config.json, calisma/)
 const mcpYolu = () => path.join(__dirname, "tez-ofisi-mcp.js");
 
 function oku(p = ayarYolu()) {
@@ -49,6 +50,8 @@ function durum() {
       const s = (oku(ayarYolu(k)).mcpServers || {});
       const bu = s["tez-ofisi"] && path.resolve((s["tez-ofisi"].args || [])[0] || "").toLowerCase() === path.resolve(mcpYolu()).toLowerCase();
       if (!bu) d.eksikDosya++;
+      const eski = s["tez-ofisi"] && path.resolve((s["tez-ofisi"].args || [])[0] || "");
+      if (eski && !bu && !fs.existsSync(eski) && eski.toLowerCase().startsWith(VERI.toLowerCase())) d.tasindi = true; // aynı kurulum, dosyalar uygulama/ klasörüne taşınmış
       if (s["tez-ofisi"]) {
         const yol = (s["tez-ofisi"].args || [])[0] || "";
         if (path.resolve(yol).toLowerCase() === path.resolve(mcpYolu()).toLowerCase()) d.tezOfisi = true;
@@ -63,7 +66,7 @@ function durum() {
 
 function kur() {
   let ayar = {};
-  try { ayar = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8").replace(/^\uFEFF/, "")); } catch {}
+  try { ayar = JSON.parse(fs.readFileSync(path.join(VERI, "config.json"), "utf8").replace(/^\uFEFF/, "")); } catch {}
   // Claude, PATH'te node'u bulamayabilir; bu yüzden node'un tam yolu yazılır.
   const node = process.execPath;
   const yazilan = [], hatalar = [];
@@ -86,7 +89,7 @@ function kur() {
     } catch (e) { hatalar.push(p + ": " + e.message); }
   }
   if (yazilan.length) try {
-    const k = path.resolve(__dirname, ayar.calismaKlasoru || "calisma"); fs.mkdirSync(k, { recursive: true });
+    const k = path.resolve(VERI, ayar.calismaKlasoru || "calisma"); fs.mkdirSync(k, { recursive: true });
     fs.writeFileSync(path.join(k, ".claude-kurulum.json"), JSON.stringify({ zaman: Date.now(), dosyalar: yazilan }));
   } catch {}
   if (!yazilan.length) return { ok: false, mesaj: "Claude ayar dosyasına yazılamadı. " + hatalar.join("; ") };
@@ -99,7 +102,7 @@ function kur() {
 // Hiç bağlanmamış bilgisayarda hiçbir şey yapmaz.
 function esitle() {
   const d = durum();
-  if (!d.tezOfisi || !d.eksikDosya) return { ok: true, degisti: false };
+  if (!(d.tezOfisi || d.tasindi) || !d.eksikDosya) return { ok: true, degisti: false };
   const r = kur();
   return Object.assign(r, { degisti: r.ok });
 }

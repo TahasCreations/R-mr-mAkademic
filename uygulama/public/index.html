@@ -140,13 +140,19 @@
   </div>
   <div class="kk">
     <h3>3. Tezin alanı <span class="etk istege">İSTEĞE BAĞLI</span> <span class="etk" id="kAlanDurum"></span></h3>
-    <p>Ajanlar önerilerini bu alana göre verir (ör. <i>sınıf öğretmenliği</i>, <i>fen bilgisi eğitimi</i>, <i>hemşirelik</i>). Boş bırakılırsa genel lisansüstü tez desteği verilir.</p>
-    <div class="satir"><input id="kAlanGirdi" type="text" placeholder="ör. sınıf öğretmenliği" maxlength="80" spellcheck="false"><button class="btn" id="kAlanKaydet">Kaydet</button></div>
+    <p>Ajanlar önerilerini bu alana göre verir (ör. <i>fen bilgisi eğitimi</i>, <i>tarih</i>, <i>hemşirelik</i>). Boş bırakılırsa genel lisansüstü tez desteği verilir.</p>
+    <div class="satir"><input id="kAlanGirdi" type="text" placeholder="ör. fen bilgisi eğitimi" maxlength="80" spellcheck="false"><button class="btn" id="kAlanKaydet">Kaydet</button></div>
     <div class="sonuc" id="kAlanSonuc"></div>
   </div>
   <div class="kk">
     <h3>4. Node.js <span class="etk ok" id="kNode"></span></h3>
     <p>Tez Ofisi'nin çalışması için gerekli; bu pencere açıldıysa kurulu demektir.</p>
+  </div>
+  <div class="kk">
+    <h3>5. Sürüm ve güncelleme <span class="etk" id="kSurumDurum"></span></h3>
+    <p id="kSurum">—</p>
+    <div class="satir"><button class="btn ikincil" id="kGuncelKontrol">Şimdi denetle</button></div>
+    <div class="sonuc" id="kGuncelSonuc"></div>
   </div>
   <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ikincil" id="kKapat">Kapat</button></div>
 </div></div>
@@ -516,6 +522,13 @@ function kurulumYaz(d) {
   d.alan ? etiket(ad, "ok", "✓ " + d.alan) : etiket(ad, "uyari", "Genel");
   if (document.activeElement !== ag) ag.value = d.alan || "";
   document.getElementById("kNode").textContent = "✓ " + d.node;
+  const sv = d.surum || {}, gd = d.guncelleme || {}, ks = document.getElementById("kSurumDurum");
+  document.getElementById("kSurum").textContent = "Yüklü sürüm: " + (sv.kisa ? sv.kisa + (sv.tarih ? " · " + sv.tarih : "") + (sv.mesaj ? " · " + sv.mesaj : "") : "bilinmiyor (ilk güncellemeden sonra görünür)") + " · Güncelleme yolu: " + (gd.mod === "git" ? "GitHub Desktop (git)" : "GitHub'dan ZIP") + ". Yeni sürümler uygulama açılırken kendiliğinden yüklenir.";
+  if (gd.hata) etiket(ks, "uyari", "Denetlenemedi");
+  else if (gd.geride > 0) etiket(ks, "uyari", "⬆ Yeni sürüm var");
+  else if (gd.zaman) etiket(ks, "ok", "✓ Güncel · " + new Date(gd.zaman).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) + " denetlendi");
+  else etiket(ks, "", "Henüz denetlenmedi");
+  if (gd.hata) document.getElementById("kGuncelSonuc").textContent = gd.hata;
 }
 async function kurulumAc() { kurulumYaz(await (await fetch("/api/kurulum")).json()); kur.style.display = "flex"; }
 setInterval(async () => { if (kur.style.display === "flex" && !document.hidden) try { kurulumYaz(await (await fetch("/api/kurulum")).json()); } catch {} }, 4000);
@@ -549,6 +562,13 @@ document.getElementById("kSartKabul").onclick = async () => {
   if (r.hata) { b.disabled = false; sonuc.style.color = "#ffb4a2"; sonuc.textContent = "✗ Onay gönderilemedi: " + r.hata; return; }
   document.getElementById("kSartlar").style.display = "none";
   document.getElementById("kEvrenKaydet").click(); // onaydan sonra anahtarı yeniden test et
+};
+document.getElementById("kGuncelKontrol").onclick = async () => {
+  const sonuc = document.getElementById("kGuncelSonuc"); sonuc.style.color = "var(--muted)"; sonuc.textContent = "GitHub denetleniyor…";
+  const g = await fetch("/api/guncelle/kontrol", { method: "POST" }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  sonuc.style.color = g.hata ? "#ffb4a2" : "#8ff0b8";
+  sonuc.textContent = g.hata ? "✗ " + g.hata : g.geride > 0 ? "Yeni sürüm var" + (g.uzak ? ": " + g.uzak.mesaj : "") + ". Üstteki “⬆ Güncelleme hazır” düğmesiyle yükleyebilirsiniz." : "✓ En güncel sürümü kullanıyorsunuz.";
+  kurulumYaz(await (await fetch("/api/kurulum")).json());
 };
 document.getElementById("kAlanKaydet").onclick = async () => {
   const sonuc = document.getElementById("kAlanSonuc");
