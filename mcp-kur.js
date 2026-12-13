@@ -9,51 +9,74 @@ function claudeKlasoru() {
     : process.platform === "darwin" ? path.join(os.homedir(), "Library/Application Support/Claude")
     : path.join(os.homedir(), ".config/Claude");
 }
-const ayarYolu = () => path.join(claudeKlasoru(), "claude_desktop_config.json");
+// Microsoft Store'dan kurulan Claude ayarlarını sanal bir klasörde tutar:
+// %LOCALAPPDATA%\Packages\Claude_xxxx\LocalCache\Roaming\Claude
+function storeKlasorleri() {
+  if (process.platform !== "win32" || !process.env.LOCALAPPDATA) return [];
+  const pk = path.join(process.env.LOCALAPPDATA, "Packages");
+  try {
+    return fs.readdirSync(pk).filter(a => /^(AnthropicPBC\.)?Claude_/i.test(a))
+      .map(a => path.join(pk, a, "LocalCache", "Roaming", "Claude"));
+  } catch { return []; }
+}
+function klasorler() {
+  const k = [claudeKlasoru(), ...storeKlasorleri()];
+  return [...new Set(k)];
+}
+const ayarYolu = (k = claudeKlasoru()) => path.join(k, "claude_desktop_config.json");
 const mcpYolu = () => path.join(__dirname, "tez-ofisi-mcp.js");
 
-function oku() {
-  const p = ayarYolu();
+function oku(p = ayarYolu()) {
   if (!fs.existsSync(p)) return {};
-  return JSON.parse(fs.readFileSync(p, "utf8").replace(/^﻿/, "") || "{}");
+  return JSON.parse(fs.readFileSync(p, "utf8").replace(/^\uFEFF/, "") || "{}");
 }
 
 // Bu bilgisayardaki Claude bağlantı durumu
 function durum() {
-  const d = { claudeVar: fs.existsSync(claudeKlasoru()), tezOfisi: false, evren: false, baskaKlasor: null };
-  try {
-    const c = oku(), s = (c.mcpServers || {});
-    if (s["tez-ofisi"]) {
-      const yol = (s["tez-ofisi"].args || [])[0] || "";
-      if (path.resolve(yol).toLowerCase() === path.resolve(mcpYolu()).toLowerCase()) d.tezOfisi = true;
-      else d.baskaKlasor = yol;
-    }
-    d.evren = !!s["evren"];
-  } catch (e) { d.hata = "Claude ayar dosyası okunamadı: " + e.message; }
+  const ks = klasorler();
+  const d = { claudeVar: ks.some(k => fs.existsSync(k)) || storeKlasorleri().length > 0, tezOfisi: false, evren: false, baskaKlasor: null, store: storeKlasorleri().length > 0 };
+  for (const k of ks) {
+    try {
+      const s = (oku(ayarYolu(k)).mcpServers || {});
+      if (s["tez-ofisi"]) {
+        const yol = (s["tez-ofisi"].args || [])[0] || "";
+        if (path.resolve(yol).toLowerCase() === path.resolve(mcpYolu()).toLowerCase()) d.tezOfisi = true;
+        else if (!d.tezOfisi) d.baskaKlasor = yol;
+      }
+      if (s["evren"]) d.evren = true;
+    } catch (e) { d.hata = "Claude ayar dosyası okunamadı: " + e.message; }
+  }
+  if (d.tezOfisi) d.baskaKlasor = null;
   return d;
 }
 
 function kur() {
-  const p = ayarYolu();
-  let c;
-  try { c = oku(); } catch (e) { return { ok: false, mesaj: "Claude ayar dosyası geçersiz; dokunulmadı. " + e.message }; }
-  if (fs.existsSync(p)) fs.copyFileSync(p, p + ".yedek-" + Date.now());
-  else fs.mkdirSync(path.dirname(p), { recursive: true });
-  c.mcpServers = c.mcpServers || {};
-  c.mcpServers["tez-ofisi"] = { command: "node", args: [mcpYolu()] };
-
   let ayar = {};
-  try { ayar = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8")); } catch {}
-  let evrenNot;
-  if (ayar.apiKey) {
-    c.mcpServers["evren"] = {
-      command: "node", args: [path.join(__dirname, "evren-mcp.js")],
-      env: { EVREN_API_KEY: ayar.apiKey, EVREN_BASE_URL: ayar.baseUrl || "https://evren-llmapi.ssyz.org.tr/v1" }
-    };
-    evrenNot = "EVREN bağlantısı sizin anahtarınızla eklendi.";
-  } else evrenNot = "EVREN anahtarı girilmediği için EVREN bağlantısı eklenmedi.";
-  fs.writeFileSync(p, JSON.stringify(c, null, 2));
-  return { ok: true, mesaj: "Claude'a eklendi. " + evrenNot + " Claude uygulamasını tamamen kapatıp (sistem tepsisinden de çıkın) yeniden açın.", sunucular: Object.keys(c.mcpServers) };
+  try { ayar = JSON.parse(fs.readFileSync(path.join(__dirname, "config.json"), "utf8").replace(/^\uFEFF/, "")); } catch {}
+  // Claude, PATH'te node'u bulamayabilir; bu yüzden node'un tam yolu yazılır.
+  const node = process.execPath;
+  const yazilan = [], hatalar = [];
+  let sunucular = [];
+  for (const k of klasorler()) {
+    const p = ayarYolu(k);
+    let c;
+    try { c = oku(p); } catch (e) { hatalar.push(p + ": geçersiz JSON, dokunulmadı"); continue; }
+    try {
+      if (fs.existsSync(p)) fs.copyFileSync(p, p + ".yedek-" + Date.now());
+      else fs.mkdirSync(k, { recursive: true });
+      c.mcpServers = c.mcpServers || {};
+      c.mcpServers["tez-ofisi"] = { command: node, args: [mcpYolu()] };
+      if (ayar.apiKey) c.mcpServers["evren"] = {
+        command: node, args: [path.join(__dirname, "evren-mcp.js")],
+        env: { EVREN_API_KEY: ayar.apiKey, EVREN_BASE_URL: ayar.baseUrl || "https://evren-llmapi.ssyz.org.tr/v1" }
+      };
+      fs.writeFileSync(p, JSON.stringify(c, null, 2));
+      yazilan.push(p); sunucular = Object.keys(c.mcpServers);
+    } catch (e) { hatalar.push(p + ": " + e.message); }
+  }
+  if (!yazilan.length) return { ok: false, mesaj: "Claude ayar dosyasına yazılamadı. " + hatalar.join("; ") };
+  const evrenNot = ayar.apiKey ? "EVREN bağlantısı sizin anahtarınızla eklendi." : "EVREN anahtarı girilmediği için EVREN bağlantısı eklenmedi.";
+  return { ok: true, mesaj: "Claude'a eklendi. " + evrenNot + " Claude uygulamasını tamamen kapatıp (sistem tepsisindeki simgeye sağ tıklayıp Quit/Çık) yeniden açın; sonra Ayarlar → Geliştirici (Developer) bölümünde tez-ofisi 'running' görünmeli.", sunucular, yazilan };
 }
 
 module.exports = { kur, durum, claudeKlasoru };
