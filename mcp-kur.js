@@ -19,8 +19,17 @@ function storeKlasorleri() {
       .map(a => path.join(pk, a, "LocalCache", "Roaming", "Claude"));
   } catch { return []; }
 }
+// Yeni Claude sürümleri ayarları %LOCALAPPDATA%\Claude-Data\<kimlik>\ içinde tutuyor.
+function veriKlasorleri() {
+  if (process.platform !== "win32" || !process.env.LOCALAPPDATA) return [];
+  const kok = path.join(process.env.LOCALAPPDATA, "Claude-Data");
+  try {
+    return fs.readdirSync(kok, { withFileTypes: true }).filter(d => d.isDirectory() && /^claude/i.test(d.name))
+      .map(d => path.join(kok, d.name));
+  } catch { return []; }
+}
 function klasorler() {
-  const k = [claudeKlasoru(), ...storeKlasorleri()];
+  const k = [claudeKlasoru(), ...storeKlasorleri(), ...veriKlasorleri()];
   return [...new Set(k)];
 }
 const ayarYolu = (k = claudeKlasoru()) => path.join(k, "claude_desktop_config.json");
@@ -34,10 +43,12 @@ function oku(p = ayarYolu()) {
 // Bu bilgisayardaki Claude bağlantı durumu
 function durum() {
   const ks = klasorler();
-  const d = { claudeVar: ks.some(k => fs.existsSync(k)) || storeKlasorleri().length > 0, tezOfisi: false, evren: false, baskaKlasor: null, store: storeKlasorleri().length > 0 };
+  const d = { claudeVar: ks.some(k => fs.existsSync(k)) || storeKlasorleri().length > 0 || veriKlasorleri().length > 0, dosyalar: ks.length, eksikDosya: 0, tezOfisi: false, evren: false, baskaKlasor: null, store: storeKlasorleri().length > 0 };
   for (const k of ks) {
     try {
       const s = (oku(ayarYolu(k)).mcpServers || {});
+      const bu = s["tez-ofisi"] && path.resolve((s["tez-ofisi"].args || [])[0] || "").toLowerCase() === path.resolve(mcpYolu()).toLowerCase();
+      if (!bu) d.eksikDosya++;
       if (s["tez-ofisi"]) {
         const yol = (s["tez-ofisi"].args || [])[0] || "";
         if (path.resolve(yol).toLowerCase() === path.resolve(mcpYolu()).toLowerCase()) d.tezOfisi = true;
@@ -79,7 +90,17 @@ function kur() {
   return { ok: true, mesaj: "Claude'a eklendi. " + evrenNot + " Claude uygulamasını tamamen kapatıp (sistem tepsisindeki simgeye sağ tıklayıp Quit/Çık) yeniden açın; sonra Ayarlar → Geliştirici (Developer) bölümünde tez-ofisi 'running' görünmeli.", sunucular, yazilan };
 }
 
-module.exports = { kur, durum, claudeKlasoru };
+// Bu bilgisayar daha önce Claude'a bağlandıysa (en az bir ayar dosyasında bu klasörün
+// tez-ofisi kaydı varsa) ve Claude ayarlarını yeni bir yere taşıdıysa, eksik dosyalara da ekler.
+// Hiç bağlanmamış bilgisayarda hiçbir şey yapmaz.
+function esitle() {
+  const d = durum();
+  if (!d.tezOfisi || !d.eksikDosya) return { ok: true, degisti: false };
+  const r = kur();
+  return Object.assign(r, { degisti: r.ok });
+}
+
+module.exports = { kur, durum, esitle, claudeKlasoru, klasorler };
 
 if (require.main === module) {
   const r = kur();

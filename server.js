@@ -844,6 +844,10 @@ function yarimKalanlariSurdur() {
 sunucu.listen(AYAR.port, "127.0.0.1", () => {
   const adres = `http://localhost:${AYAR.port}`;
   setTimeout(yarimKalanlariSurdur, 1500);
+  try { // Claude ayarlarını yeni bir yere taşıdıysa bağlantıyı oraya da ekle (yalnızca daha önce bağlanmışsa)
+    const e = CLAUDE_KUR.esitle();
+    if (e.degisti) console.log("  Claude bağlantısı yeni ayar dosyasına da eklendi. Claude'u tamamen kapatıp açın.");
+  } catch (e) { console.log("  Claude bağlantısı denetlenemedi: " + e.message); }
   console.log(`\n  Tez Ofisi çalışıyor: ${adres}\n  Çalışma klasörü: ${AYAR.calisma}${AYAR.mock ? "\n  (DENEME MODU — EVREN'e istek gitmiyor)" : ""}\n  Kapatmak için bu pencereyi kapatın.\n`);
   if (AYAR.tarayiciAc && !process.env.TEZ_NO_BROWSER) {
     const k = process.platform === "win32" ? `start "" ${adres}` : process.platform === "darwin" ? `open ${adres}` : `xdg-open ${adres}`;
