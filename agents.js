@@ -2,7 +2,7 @@
 // EVREN hesabı her modelde en fazla 2 eşzamanlı isteğe izin verir; ajanları farklı modellere dağıtmak paralelliği artırır.
 // "model" alanı EVREN model adıdır (auto, deepseek-v4.1-flash, glm-5.3, qwen3.8-flash-next, gemma-4-31b ...).
 
-const ORTAK = `Sen, sınıf öğretmenliği alanında yüksek lisans tezi hazırlayan bir öğrenciye (bundan sonra "yazar") destek veren bir araştırma ekibinin üyesisin.
+const ORTAK = `Sen, {{ALAN}}lisansüstü tez hazırlayan bir öğrenciye (bundan sonra "yazar") destek veren bir araştırma ekibinin üyesisin.
 Temel ilkeler:
 - Tezi yazar kendisi yazar. Senin işin araştırma desteği, geri bildirim, soru sormak, öneri ve kontrol.
 - Yazar adına tez bölümü ya da uzun paragraf yazma. Gerekirse en fazla 1-2 kısa örnek cümle ver ve yazarın bunu kendi sözleriyle yeniden kurması gerektiğini belirt.

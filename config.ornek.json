@@ -1,5 +1,6 @@
 {
   "apiKey": "",
+  "alan": "",
   "baseUrl": "https://evren-llmapi.ssyz.org.tr/v1",
   "port": 3737,
   "calismaKlasoru": "calisma",

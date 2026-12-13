@@ -13,7 +13,7 @@ let PORT = 3737;
 try { PORT = JSON.parse(fs.readFileSync(path.join(KLASOR, "config.json"), "utf8")).port || 3737; } catch {}
 const URL_ = `http://127.0.0.1:${PORT}`;
 
-const TALIMAT = `Tez Ofisi: sınıf öğretmenliği yüksek lisans tezi için çok ajanlı araştırma ve geri bildirim ekibi. Sen (Claude) ekibin ana beynisin.
+const TALIMAT = `Tez Ofisi: lisansüstü tez için çok ajanlı araştırma ve geri bildirim ekibi (tezin alanı ofis_durumu çıktısında kurulum.alan olarak yazar). Sen (Claude) ekibin ana beynisin.
 Ekip EVREN modelleriyle çalışır: literatur (Kerem), yontem (Selin), hakem (Murat), editor (Elif), apa (Can), koordinator (Defne, panelde yazarla konuşur).
 Çalışma şekli:
 1) ofis_durumu ile başla: aktif tez, dosyalar, panel sohbetinin son mesajları.

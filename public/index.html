@@ -133,7 +133,13 @@
     <div class="sonuc" id="kClaudeSonuc"></div>
   </div>
   <div class="kk">
-    <h3>3. Node.js <span class="etk ok" id="kNode"></span></h3>
+    <h3>3. Tezin alanı <span class="etk istege">İSTEĞE BAĞLI</span> <span class="etk" id="kAlanDurum"></span></h3>
+    <p>Ajanlar önerilerini bu alana göre verir (ör. <i>sınıf öğretmenliği</i>, <i>fen bilgisi eğitimi</i>, <i>hemşirelik</i>). Boş bırakılırsa genel lisansüstü tez desteği verilir.</p>
+    <div class="satir"><input id="kAlanGirdi" type="text" placeholder="ör. sınıf öğretmenliği" maxlength="80" spellcheck="false"><button class="btn" id="kAlanKaydet">Kaydet</button></div>
+    <div class="sonuc" id="kAlanSonuc"></div>
+  </div>
+  <div class="kk">
+    <h3>4. Node.js <span class="etk ok" id="kNode"></span></h3>
     <p>Tez Ofisi'nin çalışması için gerekli; bu pencere açıldıysa kurulu demektir.</p>
   </div>
   <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ikincil" id="kKapat">Kapat</button></div>
@@ -497,6 +503,9 @@ function kurulumYaz(d) {
   else if (c.baskaKlasor) etiket(cd, "uyari", "Başka bir klasöre bağlı");
   else etiket(cd, "uyari", "Bağlı değil");
   if (c.baskaKlasor && !c.tezOfisi) document.getElementById("kClaudeSonuc").textContent = "Claude şu an başka bir klasördeki Tez Ofisi'ne bağlı: " + c.baskaKlasor + ". Bu klasöre bağlamak için düğmeye basın.";
+  const ad = document.getElementById("kAlanDurum"), ag = document.getElementById("kAlanGirdi");
+  d.alan ? etiket(ad, "ok", "✓ " + d.alan) : etiket(ad, "uyari", "Genel");
+  if (document.activeElement !== ag) ag.value = d.alan || "";
   document.getElementById("kNode").textContent = "✓ " + d.node;
 }
 async function kurulumAc() { kurulumYaz(await (await fetch("/api/kurulum")).json()); kur.style.display = "flex"; }
@@ -509,6 +518,12 @@ document.getElementById("kEvrenKaydet").onclick = async () => {
   b.disabled = false;
   if (r.hata) { sonuc.style.color = "#ffb4a2"; sonuc.textContent = "✗ " + r.hata; return; }
   g.value = ""; sonuc.style.color = "#8ff0b8"; sonuc.textContent = "✓ Anahtar çalışıyor ve kaydedildi (" + r.maske + "). Ekip artık hazır.";
+  kurulumYaz(await (await fetch("/api/kurulum")).json());
+};
+document.getElementById("kAlanKaydet").onclick = async () => {
+  const sonuc = document.getElementById("kAlanSonuc");
+  const r = await fetch("/api/kurulum/alan", { method: "POST", headers: { "Content-Type": "application/json", "X-Tez-Ofisi": "1" }, body: JSON.stringify({ alan: document.getElementById("kAlanGirdi").value }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  sonuc.style.color = r.hata ? "#ffb4a2" : "#8ff0b8"; sonuc.textContent = r.hata ? "✗ " + r.hata : (r.alan ? "✓ Alan kaydedildi: " + r.alan : "✓ Alan temizlendi; genel destek verilecek.");
   kurulumYaz(await (await fetch("/api/kurulum")).json());
 };
 document.getElementById("kClaudeBagla").onclick = async () => {

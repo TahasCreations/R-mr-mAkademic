@@ -13,6 +13,7 @@ Herkes **kendi** EVREN anahtarını ve **kendi** Claude hesabını kullanır. An
 3. İlk açılışta **Kurulum** ekranı gelir:
    - **EVREN API anahtarı (zorunlu):** evren.ssyz.org.tr adresine e-Devlet ile girin, LLM Çıkarımı sayfasında **API Anahtarı Oluştur** deyin, anahtarı yapıştırıp **Kaydet ve test et**'e basın. Anahtar çalışmazsa ekran nedenini söyler.
    - **Claude bağlantısı (isteğe bağlı):** Claude masaüstü uygulamasını kurup kendi hesabınızla giriş yapın, **Claude'a bağla**'ya basın, sonra Claude'u kapatıp yeniden açın. Ayrı bir Claude API anahtarı gerekmez.
+   - **Tezin alanı (isteğe bağlı):** ör. *sınıf öğretmenliği*, *fen bilgisi eğitimi*. Ajanlar önerilerini bu alana göre verir; boş bırakılırsa genel lisansüstü tez desteği verilir.
 4. Eksik bir şey olursa sağ üstte kırmızı **⚠ Kurulum eksik** düğmesi görünür. Kurulum ekranına her zaman **⚙ Kurulum** düğmesinden dönebilirsiniz.
 
 ## Çalıştırma

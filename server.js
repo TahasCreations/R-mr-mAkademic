@@ -26,10 +26,12 @@ function ayarYukle() {
     mock: process.env.TEZ_MOCK === "1" || c.mock === true,
     maxAdim: c.ajanMaxAdim || 6,
     modelEsZamanli: c.modelEsZamanli || 2,  // EVREN: hesap başına model başına eşzamanlı istek sınırı
+    alan: String(c.alan || "").trim(),        // tezin alanı (ör. "sınıf öğretmenliği"); ajan talimatlarına eklenir
     otoKapanDakika: c.otoKapanDakika ?? 3   // pencere kapalı ve iş yokken bu kadar dakika sonra kendini kapatır (0 = hiç)
   };
 }
 const AYAR = ayarYukle();
+function sistemi(ajan) { return String(ajan.sistem || "").split("{{ALAN}}").join(AYAR.alan ? AYAR.alan + " alanında " : ""); }
 if (!AYAR.apiKey && !AYAR.mock) {
   console.log("\n!! config.json içinde apiKey boş. EVREN API anahtarınızı yazıp yeniden başlatın.\n");
 }
@@ -250,7 +252,7 @@ function aktifTezBaglami() {
 async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam) {
   const dosyalar = dosyaListesi().map(d => d.yol).join("\n") || "(boş)";
   const mesajlar = devam && devam.mesajlar && devam.mesajlar.length ? devam.mesajlar : [
-    { role: "system", content: ajan.sistem + "\n" + ARAC_ACIKLAMA },
+    { role: "system", content: sistemi(ajan) + "\n" + ARAC_ACIKLAMA },
     { role: "user", content: `Koordinatörden görev: ${gorev}\n\nYazarla son konuşma özeti:\n${baglam}\n\nÇalışma klasöründeki dosyalar:\n${dosyalar}${aktifTezBaglami()}` }
   ];
   const kaydetAdim = a => { if (devam && devam.kaydet) devam.kaydet(mesajlar, a); };
@@ -330,7 +332,7 @@ async function isle() {
   durum("koordinator", "dusunuyor", "Mesajı değerlendiriyorum…");
   const ekipListesi = EKIP.map(a => `- ${a.id}: ${a.ad} (${a.unvan})`).join("\n");
   const plan = jsonCoz(await llm(KOORD.model, [
-    { role: "system", content: KOORD.sistem + `
+    { role: "system", content: sistemi(KOORD) + `
 Ekip:
 ${ekipListesi}
 Yalnızca şu JSON'u döndür:
@@ -367,7 +369,7 @@ Selamlaşma, kısa soru ya da netleştirme gereken durumlarda görev verme, yaza
 
   durum("koordinator", "yaziyor", "Raporları birleştiriyorum");
   const ozet = await llm(KOORD.model, [
-    { role: "system", content: KOORD.sistem + `
+    { role: "system", content: sistemi(KOORD) + `
 Şimdi ekip raporlarını yazara aktaracaksın. Markdown kullan: kim ne buldu (kısa), en önemli 3-5 bulgu/öneri, kaydedilen notların dosya adları, ve sonunda yazara 1-3 soru ile bir sonraki somut adım. Yazar adına bölüm yazma.` },
     { role: "user", content: `Konuşma:\n${baglam}\n\nEkip raporları:\n` + sonuclar.map(s => `## ${s.ajan.ad} (${s.ajan.unvan})\n${s.rapor}`).join("\n\n") }
   ], { tur: "ozet" });
@@ -439,7 +441,7 @@ async function tezAnalizi(yol) {
   durum("koordinator", "yaziyor", "Tez haritasını çıkarıyorum");
   ilerleme("Tez haritası çıkarılıyor", 50);
   const harita = await llm(KOORD.model, [
-    { role: "system", content: KOORD.sistem },
+    { role: "system", content: sistemi(KOORD) },
     { role: "user", content: `Aşağıda bir yüksek lisans tezinin bölüm bölüm özetleri var. Bu tezin "haritasını" Markdown olarak çıkar. Ekip sonraki tüm çalışmalarda bu haritayı kullanacak, bu yüzden doğru ve yoğun ol:\n# Tez Haritası: (başlık/konu)\n## Araştırma problemi ve amacı\n## Araştırma soruları / hipotezler (metindeki haliyle)\n## Kuramsal çerçeve ve temel kavramlar\n## Yöntem (desen, katılımcılar, veri toplama araçları, analiz)\n## Temel bulgular\n## Sonuç ve öneriler\n## Bölüm yapısı (her bölüm 1 satır)\n## İlk izlenim: güçlü yanlar ve göze çarpan riskler\n\nÖzetler:\n${ozetler.join("\n\n").slice(0, 120000)}` }
   ], { tur: "harita" });
   notYaz(`notlar/${ad}-tez-haritasi.md`, "Tez haritası", harita);
@@ -477,7 +479,7 @@ async function tezAnalizi(yol) {
   durum("koordinator", "yaziyor", "Geliştirme planını yazıyorum");
   ilerleme("Geliştirme planı hazırlanıyor", 92);
   const plan = await llm(KOORD.model, [
-    { role: "system", content: KOORD.sistem },
+    { role: "system", content: sistemi(KOORD) },
     { role: "user", content: `Tez haritası:\n${harita}\n\nUzman raporları:\n${raporlar.map(s => `## ${s.ajan.ad} (${s.ajan.unvan})\n${s.rapor}`).join("\n\n")}\n\nBunlardan yazar için öncelikli bir GELİŞTİRME PLANI hazırla (Markdown):\n# Geliştirme Planı\n## Genel değerlendirme (3-4 cümle)\n## Öncelik tablosu\n| # | Öncelik (Kritik/Önemli/Küçük) | Yer | Sorun | Yazarın yapabileceği |\n## Önerilen çalışma sırası (adım adım)\n## Yazara sorular (kararı yazara ait konular)\nYazar adına bölüm yazma.` }
   ], { tur: "gelistirmePlani" });
   notYaz(`notlar/${ad}-gelistirme-plani.md`, "Geliştirme planı", plan);
@@ -610,10 +612,19 @@ function anahtarKaydet(anahtar) {
   c.apiKey = anahtar; fs.writeFileSync(p, JSON.stringify(c, null, 2));
   AYAR.apiKey = anahtar;
 }
+function alanKaydet(alan) {
+  const p = path.join(ROOT, "config.json");
+  let c = {}; try { c = JSON.parse(fs.readFileSync(p, "utf8")); } catch {
+    try { c = JSON.parse(fs.readFileSync(path.join(ROOT, "config.ornek.json"), "utf8")); } catch {}
+  }
+  c.alan = alan; fs.writeFileSync(p, JSON.stringify(c, null, 2));
+  AYAR.alan = alan;
+}
 function kurulumDurumu() {
   return {
     evren: { var: !!AYAR.apiKey, maske: maske(AYAR.apiKey), mock: AYAR.mock },
     claude: Object.assign(CLAUDE_KUR.durum(), { sonBaglanti: sonClaude }),
+    alan: AYAR.alan,
     node: process.version,
     eksik: !AYAR.apiKey && !AYAR.mock
   };
@@ -656,6 +667,14 @@ const sunucu = http.createServer(async (req, res) => {
       anahtarKaydet(k);
       yay("kurulum", kurulumDurumu());
       return json(res, 200, { ok: true, maske: maske(k) });
+    }
+    if (u.pathname === "/api/kurulum/alan" && req.method === "POST") {
+      if (req.headers["x-tez-ofisi"] !== "1") return json(res, 403, { hata: "yasak" });
+      const { alan } = JSON.parse((await govdeOku(req, 1e4)).toString("utf8") || "{}");
+      const a = String(alan || "").replace(/[\r\n{}`]/g, " ").trim().slice(0, 80);
+      alanKaydet(a);
+      yay("kurulum", kurulumDurumu());
+      return json(res, 200, { ok: true, alan: a });
     }
     if (u.pathname === "/api/kurulum/claude" && req.method === "POST") {
       if (req.headers["x-tez-ofisi"] !== "1") return json(res, 403, { hata: "yasak" });
