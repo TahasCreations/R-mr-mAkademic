@@ -5,7 +5,7 @@
 
 ![Tez Ofisi çalışırken](uygulama/gorseller/ofis.gif)
 
-> **Tez Ofisi metin yazmaz.** Metni yazar kendisi yazar. Ekip kaynakları okur, özetler, yöntem seçenekleri sunar, taslağı jüri gözüyle eleştirir, uzun cümleleri ve anlatım bozukluklarını işaretler, APA tutarlılığını denetler ve yazara soru sorar. Kaynak uydurmaz; emin olmadığı künyeleri "doğrulanmalı" diye işaretler.
+> **Tez Ofisi metin yazmaz.** Metni yazar kendisi yazar. Ekip kaynakları okur, özetler, yöntem seçenekleri sunar, taslağı jüri, hakem ya da panel gözüyle eleştirir, uzun cümleleri ve anlatım bozukluklarını işaretler, atıfları seçilen stile göre denetler ve yazara soru sorar. Kaynak uydurmaz; emin olmadığı künyeleri "doğrulanmalı" diye işaretler.
 
 ---
 
