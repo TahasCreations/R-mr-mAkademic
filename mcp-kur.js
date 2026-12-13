@@ -85,9 +85,13 @@ function kur() {
       yazilan.push(p); sunucular = Object.keys(c.mcpServers);
     } catch (e) { hatalar.push(p + ": " + e.message); }
   }
+  if (yazilan.length) try {
+    const k = path.resolve(__dirname, ayar.calismaKlasoru || "calisma"); fs.mkdirSync(k, { recursive: true });
+    fs.writeFileSync(path.join(k, ".claude-kurulum.json"), JSON.stringify({ zaman: Date.now(), dosyalar: yazilan }));
+  } catch {}
   if (!yazilan.length) return { ok: false, mesaj: "Claude ayar dosyasına yazılamadı. " + hatalar.join("; ") };
   const evrenNot = ayar.apiKey ? "EVREN bağlantısı sizin anahtarınızla eklendi." : "EVREN anahtarı girilmediği için EVREN bağlantısı eklenmedi.";
-  return { ok: true, mesaj: "Claude'a eklendi. " + evrenNot + " Claude uygulamasını tamamen kapatıp (sistem tepsisindeki simgeye sağ tıklayıp Quit/Çık) yeniden açın; sonra Ayarlar → Geliştirici (Developer) bölümünde tez-ofisi 'running' görünmeli.", sunucular, yazilan };
+  return { ok: true, mesaj: "Bağlantı ayarı Claude'un " + yazilan.length + " ayar dosyasına yazıldı. " + evrenNot + " Bağlantı henüz doğrulanmadı: Claude'u tamamen kapatıp (Görev Yöneticisi'nde tüm Claude işlemlerini sonlandırarak) yeniden açın. Claude Tez Ofisi'ne gerçekten bağlandığında bu ekranda \"✓ Bağlandı\" yazar.", sunucular, yazilan };
 }
 
 // Bu bilgisayar daha önce Claude'a bağlandıysa (en az bir ayar dosyasında bu klasörün

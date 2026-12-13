@@ -121,6 +121,11 @@
     <p>Günlük token kotası ve kredi sizin EVREN hesabınıza aittir.</p>
     <div class="satir"><input id="kEvrenGirdi" type="password" placeholder="evren_llm_..." autocomplete="off" spellcheck="false"><button class="btn" id="kEvrenKaydet">Kaydet ve test et</button></div>
     <div class="sonuc" id="kEvrenSonuc"></div>
+    <div id="kSartlar" style="display:none;margin-top:10px">
+      <p><b>EVREN kullanım şartları</b> — EVREN, anahtarı kullanmadan önce şartların güncel sürümünü onaylamanızı istiyor. Metni okuyun; kabul ediyorsanız düğmeye basın. Onay sizin EVREN hesabınız adına verilir.</p>
+      <pre id="kSartMetin" style="white-space:pre-wrap;max-height:260px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:10px;font:12px/1.45 system-ui;color:#cfd3e0">Yükleniyor…</pre>
+      <div class="satir"><button class="btn" id="kSartKabul" disabled>Okudum, kabul ediyorum</button><button class="btn ikincil" id="kSartVazgec">Vazgeç</button></div>
+    </div>
   </div>
   <div class="kk">
     <h3>2. Claude bağlantısı <span class="etk istege">İSTEĞE BAĞLI</span> <span class="etk" id="kClaudeDurum"></span></h3>
@@ -131,6 +136,7 @@
     </ol>
     <div class="satir"><button class="btn" id="kClaudeBagla" style="background:#d97757">Claude'a bağla</button></div>
     <div class="sonuc" id="kClaudeSonuc"></div>
+    <div class="sonuc" id="kClaudeAciklama"></div>
   </div>
   <div class="kk">
     <h3>3. Tezin alanı <span class="etk istege">İSTEĞE BAĞLI</span> <span class="etk" id="kAlanDurum"></span></h3>
@@ -498,10 +504,13 @@ function kurulumYaz(d) {
   const ed = document.getElementById("kEvrenDurum");
   d.evren.var ? etiket(ed, "ok", "✓ Kayıtlı (" + d.evren.maske + ")") : etiket(ed, "yok", "✗ Eksik");
   const cd = document.getElementById("kClaudeDurum"), c = d.claude;
-  if (!c.claudeVar) etiket(cd, "uyari", "Claude uygulaması bulunamadı");
-  else if (c.tezOfisi) etiket(cd, "ok", c.sonBaglanti ? "✓ Bağlı · son kullanım " + new Date(c.sonBaglanti).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "✓ Claude ayarlarına ekli");
-  else if (c.baskaKlasor) etiket(cd, "uyari", "Başka bir klasöre bağlı");
-  else etiket(cd, "uyari", "Bağlı değil");
+  const zm = t => new Date(t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const ca = document.getElementById("kClaudeAciklama");
+  if (c.dogrulandi) { etiket(cd, "ok", "✓ Bağlandı · " + zm(c.sonBaglanti)); ca.textContent = "Claude" + (c.istemci ? " (" + c.istemci + ")" : "") + " bu klasördeki Tez Ofisi'ne en son " + zm(c.sonBaglanti) + " tarihinde gerçekten bağlandı."; ca.style.color = "#8ff0b8"; }
+  else if (c.tezOfisi) { etiket(cd, "uyari", "⏳ Claude henüz bağlanmadı"); ca.textContent = "Ayar yazıldı ama Claude bu bağlantıyı henüz başlatmadı. Claude'u tamamen kapatıp (Görev Yöneticisi → tüm Claude işlemleri → Görevi sonlandır) yeniden açın. Claude bağlandığında bu yazı kendiliğinden \"✓ Bağlandı\" olur."; ca.style.color = "#ffd28a"; }
+  else if (!c.claudeVar) { etiket(cd, "uyari", "Claude uygulaması bulunamadı"); ca.textContent = ""; }
+  else if (c.baskaKlasor) { etiket(cd, "uyari", "Başka bir klasöre bağlı"); ca.textContent = ""; }
+  else { etiket(cd, "uyari", "Bağlı değil"); ca.textContent = ""; }
   if (c.baskaKlasor && !c.tezOfisi) document.getElementById("kClaudeSonuc").textContent = "Claude şu an başka bir klasördeki Tez Ofisi'ne bağlı: " + c.baskaKlasor + ". Bu klasöre bağlamak için düğmeye basın.";
   const ad = document.getElementById("kAlanDurum"), ag = document.getElementById("kAlanGirdi");
   d.alan ? etiket(ad, "ok", "✓ " + d.alan) : etiket(ad, "uyari", "Genel");
@@ -509,6 +518,7 @@ function kurulumYaz(d) {
   document.getElementById("kNode").textContent = "✓ " + d.node;
 }
 async function kurulumAc() { kurulumYaz(await (await fetch("/api/kurulum")).json()); kur.style.display = "flex"; }
+setInterval(async () => { if (kur.style.display === "flex" && !document.hidden) try { kurulumYaz(await (await fetch("/api/kurulum")).json()); } catch {} }, 4000);
 document.getElementById("kurulumBtn").onclick = kurulumAc;
 document.getElementById("kKapat").onclick = () => { kur.style.display = "none"; };
 document.getElementById("kEvrenKaydet").onclick = async () => {
@@ -516,9 +526,29 @@ document.getElementById("kEvrenKaydet").onclick = async () => {
   b.disabled = true; sonuc.style.color = "var(--muted)"; sonuc.textContent = "EVREN'e bağlanıp anahtar test ediliyor…";
   const r = await fetch("/api/kurulum/evren", { method: "POST", headers: { "Content-Type": "application/json", "X-Tez-Ofisi": "1" }, body: JSON.stringify({ anahtar: g.value }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
   b.disabled = false;
-  if (r.hata) { sonuc.style.color = "#ffb4a2"; sonuc.textContent = "✗ " + r.hata; return; }
+  if (r.hata) { sonuc.style.color = r.sartlar ? "#ffd28a" : "#ffb4a2"; sonuc.textContent = (r.sartlar ? "⚠ " : "✗ ") + r.hata; if (r.sartlar) sartlariGoster(g.value, r.surum); return; }
+  document.getElementById("kSartlar").style.display = "none";
   g.value = ""; sonuc.style.color = "#8ff0b8"; sonuc.textContent = "✓ Anahtar çalışıyor ve kaydedildi (" + r.maske + "). Ekip artık hazır.";
   kurulumYaz(await (await fetch("/api/kurulum")).json());
+};
+let sartSurum = 1;
+async function sartlariGoster(anahtar, surum) {
+  sartSurum = surum || 1;
+  const kutu = document.getElementById("kSartlar"), m = document.getElementById("kSartMetin"), b = document.getElementById("kSartKabul");
+  kutu.style.display = "block"; m.textContent = "EVREN'den şartlar alınıyor…"; b.disabled = true;
+  const r = await fetch("/api/kurulum/evren/sartlar", { method: "POST", headers: { "Content-Type": "application/json", "X-Tez-Ofisi": "1" }, body: JSON.stringify({ anahtar }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  if (r.hata) { m.textContent = "Şartlar alınamadı: " + r.hata; return; }
+  if (r.surum) sartSurum = r.surum;
+  m.textContent = r.metin; b.disabled = false;
+}
+document.getElementById("kSartVazgec").onclick = () => { document.getElementById("kSartlar").style.display = "none"; };
+document.getElementById("kSartKabul").onclick = async () => {
+  const g = document.getElementById("kEvrenGirdi"), sonuc = document.getElementById("kEvrenSonuc"), b = document.getElementById("kSartKabul");
+  b.disabled = true; sonuc.style.color = "var(--muted)"; sonuc.textContent = "Onay EVREN'e gönderiliyor…";
+  const r = await fetch("/api/kurulum/evren/sartlar-onay", { method: "POST", headers: { "Content-Type": "application/json", "X-Tez-Ofisi": "1" }, body: JSON.stringify({ anahtar: g.value, surum: sartSurum }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  if (r.hata) { b.disabled = false; sonuc.style.color = "#ffb4a2"; sonuc.textContent = "✗ Onay gönderilemedi: " + r.hata; return; }
+  document.getElementById("kSartlar").style.display = "none";
+  document.getElementById("kEvrenKaydet").click(); // onaydan sonra anahtarı yeniden test et
 };
 document.getElementById("kAlanKaydet").onclick = async () => {
   const sonuc = document.getElementById("kAlanSonuc");

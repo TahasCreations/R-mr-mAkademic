@@ -601,6 +601,7 @@ async function evrenTest(anahtar) {
     if (r.ok) return { ok: true };
     const v = await r.json().catch(() => ({}));
     const m = (v.error && v.error.message) || ("HTTP " + r.status);
+    if (/şart|terms/i.test(m)) { const v = m.match(/\(v(\d+)\)|version"?\s*:\s*(\d+)/i); return { ok: false, sartlar: true, surum: v ? Number(v[1] || v[2]) : 1, mesaj: "Anahtarınız tanındı, ama EVREN kullanım şartlarının güncel sürümünü onaylamanız gerekiyor. Aşağıdaki metni okuyup kabul edebilirsiniz." }; }
     return { ok: false, mesaj: r.status === 401 || r.status === 403 ? "Anahtar geçersiz ya da yetkisiz: " + m : "EVREN yanıtı: " + m };
   } catch (e) { return { ok: false, mesaj: "EVREN'e ulaşılamadı (internet bağlantısını kontrol edin): " + e.message }; }
 }
@@ -620,10 +621,23 @@ function alanKaydet(alan) {
   c.alan = alan; fs.writeFileSync(p, JSON.stringify(c, null, 2));
   AYAR.alan = alan;
 }
+function jsonOku(p) { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return null; } }
+// Claude bağlantısı: "ayarlı" (dosyaya yazıldı) ile "bağlandı" (Claude köprüyü gerçekten başlattı) ayrı tutulur.
+function claudeDurumu() {
+  const d = CLAUDE_KUR.durum();
+  const b = jsonOku(path.join(AYAR.calisma, ".claude-baglanti.json")) || {};
+  const k = jsonOku(path.join(AYAR.calisma, ".claude-kurulum.json")) || {};
+  const son = Math.max(b.zaman || 0, sonClaude || 0) || null;
+  d.sonBaglanti = son;
+  d.istemci = b.istemci && b.istemci.name ? b.istemci.name + (b.istemci.version ? " " + b.istemci.version : "") : null;
+  d.kurulmaZamani = k.zaman || null;
+  d.dogrulandi = !!(d.tezOfisi && son && (!k.zaman || son >= k.zaman));
+  return d;
+}
 function kurulumDurumu() {
   return {
     evren: { var: !!AYAR.apiKey, maske: maske(AYAR.apiKey), mock: AYAR.mock },
-    claude: Object.assign(CLAUDE_KUR.durum(), { sonBaglanti: sonClaude }),
+    claude: claudeDurumu(),
     alan: AYAR.alan,
     node: process.version,
     eksik: !AYAR.apiKey && !AYAR.mock
@@ -663,10 +677,32 @@ const sunucu = http.createServer(async (req, res) => {
       const k = String(anahtar || "").trim();
       if (!/^\S{20,}$/.test(k)) return json(res, 400, { hata: "Anahtar boş ya da eksik görünüyor. EVREN'deki anahtarın tamamını yapıştırın." });
       const t = await evrenTest(k);
-      if (!t.ok) return json(res, 400, { hata: t.mesaj });
+      if (!t.ok) return json(res, 400, { hata: t.mesaj, sartlar: !!t.sartlar, surum: t.surum });
       anahtarKaydet(k);
       yay("kurulum", kurulumDurumu());
       return json(res, 200, { ok: true, maske: maske(k) });
+    }
+    if ((u.pathname === "/api/kurulum/evren/sartlar" || u.pathname === "/api/kurulum/evren/sartlar-onay") && req.method === "POST") {
+      if (req.headers["x-tez-ofisi"] !== "1") return json(res, 403, { hata: "yasak" });
+      const g = JSON.parse((await govdeOku(req, 1e4)).toString("utf8") || "{}");
+      const k = String(g.anahtar || "").trim() || AYAR.apiKey;
+      if (!k) return json(res, 400, { hata: "Önce EVREN anahtarını kutuya yapıştırın." });
+      const h = { Authorization: "Bearer " + k };
+      try {
+        if (u.pathname.endsWith("/sartlar")) {
+          const r = await fetch(AYAR.baseUrl + "/terms/text", { headers: h, signal: AbortSignal.timeout(15000) });
+          const ham = await r.text();
+          if (!r.ok) return json(res, 400, { hata: "EVREN yanıtı (HTTP " + r.status + "): " + ham.slice(0, 300) });
+          let metin = ham, surum = null;
+          try { const j = JSON.parse(ham); metin = j.text || j.metin || j.content || j.terms || JSON.stringify(j, null, 2); surum = j.version || j.surum || null; } catch {}
+          return json(res, 200, { metin, surum });
+        }
+        const r = await fetch(AYAR.baseUrl + "/terms/accept", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, h), body: JSON.stringify({ version: Number(g.surum) || 1 }), signal: AbortSignal.timeout(15000) });
+        const ham = await r.text();
+        if (!r.ok) return json(res, 400, { hata: "EVREN yanıtı (HTTP " + r.status + "): " + ham.slice(0, 300) });
+        console.log("  EVREN kullanım şartları kullanıcı tarafından onaylandı.");
+        return json(res, 200, { ok: true });
+      } catch (e) { return json(res, 502, { hata: "EVREN'e ulaşılamadı: " + e.message }); }
     }
     if (u.pathname === "/api/kurulum/alan" && req.method === "POST") {
       if (req.headers["x-tez-ofisi"] !== "1") return json(res, 403, { hata: "yasak" });

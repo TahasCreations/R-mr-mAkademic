@@ -12,6 +12,15 @@ const KLASOR = __dirname;
 let PORT = 3737;
 try { PORT = JSON.parse(fs.readFileSync(path.join(KLASOR, "config.json"), "utf8")).port || 3737; } catch {}
 const URL_ = `http://127.0.0.1:${PORT}`;
+// Claude bu köprüyü gerçekten başlattığında kayıt bırakılır; panel "Bağlandı" bilgisini yalnızca buna dayanarak gösterir.
+function baglantiKaydet(istemci) {
+  try {
+    let calisma = "calisma";
+    try { calisma = JSON.parse(fs.readFileSync(path.join(KLASOR, "config.json"), "utf8").replace(/^\uFEFF/, "")).calismaKlasoru || calisma; } catch {}
+    const k = path.resolve(KLASOR, calisma); fs.mkdirSync(k, { recursive: true });
+    fs.writeFileSync(path.join(k, ".claude-baglanti.json"), JSON.stringify({ zaman: Date.now(), istemci: istemci || null }));
+  } catch {}
+}
 
 const TALIMAT = `Tez Ofisi: lisansüstü tez için çok ajanlı araştırma ve geri bildirim ekibi (tezin alanı ofis_durumu çıktısında kurulum.alan olarak yazar). Sen (Claude) ekibin ana beynisin.
 Ekip EVREN modelleriyle çalışır: literatur (Kerem), yontem (Selin), hakem (Murat), editor (Elif), apa (Can), koordinator (Defne, panelde yazarla konuşur).
@@ -127,9 +136,10 @@ readline.createInterface({ input: process.stdin }).on("line", async line => {
   const { id, method, params } = r;
   if (id === undefined) return;
   try {
-    if (method === "initialize") send({ jsonrpc: "2.0", id, result: { protocolVersion: (params && params.protocolVersion) || "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "tez-ofisi", version: "1.0.0" }, instructions: TALIMAT } });
+    if (method === "initialize") { baglantiKaydet(params && params.clientInfo); send({ jsonrpc: "2.0", id, result: { protocolVersion: (params && params.protocolVersion) || "2024-11-05", capabilities: { tools: {} }, serverInfo: { name: "tez-ofisi", version: "1.0.0" }, instructions: TALIMAT } }); }
     else if (method === "tools/list") send({ jsonrpc: "2.0", id, result: { tools: TOOLS } });
     else if (method === "tools/call") {
+      baglantiKaydet();
       try { send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: await cagir(params.name, params.arguments || {}) }] } }); }
       catch (e) { send({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: "Hata: " + e.message }], isError: true } }); }
     }
