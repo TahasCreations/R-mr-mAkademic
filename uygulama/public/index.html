@@ -116,6 +116,25 @@
   body.sade #yazi{background:var(--panel)}
   body.sade #yazi>*{width:100%;max-width:760px;margin-left:auto;margin-right:auto}
 
+  .tarama-kutu{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 12px;background:var(--panel2)}
+  .tarama-kutu h3{margin:0 0 6px;font-size:14.5px}
+  .tarama-kutu p{font-size:12.5px;color:var(--soluk);margin:0 0 8px}
+  .tarama-satir{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .tarama-satir input[type=text],.tarama-satir input[type=number]{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:13px var(--ui);min-width:0}
+  .tarama-kaynaklar{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0;font-size:12.5px;color:var(--soluk)}
+  .tarama-kart{border:1px solid var(--line);border-radius:8px;padding:11px 13px;margin:8px 0;background:var(--panel)}
+  .tarama-kart h4{margin:0 0 4px;font-size:14px;line-height:1.35}
+  .tarama-kart .meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .tarama-kart .kunye{font-size:12.5px;background:var(--panel2);padding:6px 8px;border-radius:5px;margin:6px 0}
+  .tarama-kart details summary{cursor:pointer;font-size:12px;color:var(--mavi)}
+  .tarama-kart .eylem{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+  .alt-btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:3px 9px;font:600 11.5px var(--ui);cursor:pointer}
+  .alt-btn:hover{border-color:var(--vurgu)}
+  .alt-kucuk{padding:2px 7px;font-size:11px}
+  .ab-satir{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .ab-satir:first-of-type{border-top:0;padding-top:0;margin-top:4px}
+  .ab-bas{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .ab-bas b{font-size:13.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   /* Pencereler */
   #modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:9}
   #modal>div{background:var(--panel);color:var(--text);width:min(860px,92vw);max-height:86vh;border-radius:10px;display:flex;flex-direction:column;border:1px solid var(--line)}
@@ -149,11 +168,11 @@
   <div id="kartlar"></div>
 </div>
 <div id="sag">
-  <div id="sekmeler"><button data-s="sohbet" class="aktif">Sohbet</button><button data-s="gunluk">Ekip günlüğü</button><button data-s="dosyalar">Dosyalar</button></div>
+  <div id="sekmeler"><button data-s="sohbet" class="aktif">Sohbet</button><button data-s="gunluk">Ekip günlüğü</button><button data-s="dosyalar">Dosyalar</button><button data-s="tarama">Tarama</button></div>
   <div class="sayfa aktif" id="sohbet"></div>
   <div class="sayfa" id="gunluk"></div>
   <div class="sayfa" id="dosyalar">
-    <div id="birak">Dosyaları buraya sürükleyin<br><small>.docx, .txt, .md — PDF'leri .txt olarak kaydedin</small><br><br>
+    <div id="birak">Dosyaları buraya sürükleyin<br><small>.docx, .pdf, .txt, .md — taranmış (resim) PDF dâhil</small><br><br>
       Hedef: <label><input type="radio" name="hk" value="kaynaklar" checked> kaynaklar</label> <label><input type="radio" name="hk" value="taslak"> taslak</label> <label><input type="radio" name="hk" value="notlarim"> notlarım</label></div>
     <div id="sentezKutu">
       <b>Notlarımdan paragraf planı</b>
@@ -164,6 +183,37 @@
     </div>
     <div id="dliste"></div>
   </div>
+  <div class="sayfa" id="tarama">
+    <div class="tarama-kutu">
+      <h3>Canlı akademik literatür taraması</h3>
+      <p>OpenAlex, Crossref, PubMed ve arXiv üzerinden gerçek yayınları arayın; özetleri ve DOI'leri inceleyip seçtiklerinizi doğrudan <i>kaynaklar/</i> klasörüne ekleyin.</p>
+      <div class="tarama-satir">
+        <input id="taramaSorgu" type="text" style="flex:1" placeholder="Konu veya anahtar kelimeler (ör. yapay zeka akademik yazım, large language models education)">
+        <input id="taramaYilBas" type="number" style="width:82px" placeholder="Baş. yıl" min="1950" max="2030" aria-label="Başlangıç yılı">
+        <input id="taramaYilBit" type="number" style="width:82px" placeholder="Bit. yıl" min="1950" max="2030" aria-label="Bitiş yılı">
+        <button class="btn" id="taramaBtn">Tara</button>
+      </div>
+      <div class="tarama-kaynaklar">
+        <label><input type="checkbox" class="tk" value="openalex" checked> OpenAlex</label>
+        <label><input type="checkbox" class="tk" value="crossref" checked> Crossref</label>
+        <label><input type="checkbox" class="tk" value="pubmed"> PubMed</label>
+        <label><input type="checkbox" class="tk" value="arxiv"> arXiv</label>
+        <label><input type="checkbox" id="taramaOa"> Yalnızca açık erişim</label>
+      </div>
+      <div id="taramaBilgi" style="font-size:12px;color:var(--muted)"></div>
+      <div id="taramaKaydetBar" style="display:none;margin-top:8px"><button class="btn ikincil" id="taramaKaydetBtn">Seçilenleri kaynaklara kaydet</button></div>
+      <div id="taramaSonuc"></div>
+    </div>
+    <div class="tarama-kutu">
+      <h3>Künye / DOI doğrulama</h3>
+      <p>Metninizdeki bir DOI'yi veya kaynakça satırını Crossref ve OpenAlex kayıtlarıyla gerçek zamanlı doğrulayın.</p>
+      <div class="tarama-satir">
+        <input id="dogrulaGirdi" type="text" style="flex:1" placeholder="DOI (10.1038/...) veya tam kaynakça metni yapıştırın">
+        <button class="btn ikincil" id="dogrulaBtn">Doğrula</button>
+      </div>
+      <div id="dogrulaSonuc" style="margin-top:8px;font-size:12.5px"></div>
+    </div>
+  </div>
   <div id="yazi">
     <div id="cubuk"><i></i></div>
     <textarea id="girdi" placeholder="Defne'ye yazın… (ör. 'taslak/giris.docx dosyamı incelemenizi istiyorum' — Ctrl+Enter ile gönder)"></textarea>
@@ -172,7 +222,7 @@
 </div>
 <div id="kurulum"><div>
   <h2><img src="/ikon-192.png" width="28" style="image-rendering:pixelated;border-radius:5px"> Tez Ofisi Kurulumu</h2>
-  <p class="alt">Herkes kendi anahtarını ve kendi Claude hesabını kullanır. Anahtarlar yalnızca bu bilgisayardaki <code>config.json</code> dosyasında saklanır; GitHub'a ya da başka birine gitmez.</p>
+  <p class="alt">Herkes kendi EVREN anahtarını ve isterse kendi Ana Beyin aracını (Claude, Google Antigravity veya Gemini CLI) kullanır. Anahtarlar yalnızca bu bilgisayardaki <code>config.json</code> dosyasında saklanır; GitHub'a ya da başka birine gitmez.</p>
   <div class="kk">
     <h3>1. EVREN API anahtarı <span class="etk zorunlu">Zorunlu</span> <span class="etk" id="kEvrenDurum"></span></h3>
     <p>Ofisteki ajanlar (Defne, Kerem, Selin, Murat, Elif, Can) EVREN'in yapay zekâ modelleriyle çalışır. Anahtar olmadan ekip çalışmaz.</p>
@@ -191,15 +241,21 @@
     </div>
   </div>
   <div class="kk">
-    <h3>2. Claude bağlantısı <span class="etk istege">İsteğe bağlı</span> <span class="etk" id="kClaudeDurum"></span></h3>
-    <p>Kendi Claude hesabınız, Claude masaüstü uygulamasından ofisin "ana beyni" olur: görev dağıtır, web araştırması yapar, "çalışma yap" dediğinizde işi panelde yürütür. Ayrı bir API anahtarı gerekmez.</p>
-    <ol>
-      <li><a href="https://claude.ai/download" target="_blank" rel="noopener">Claude masaüstü uygulamasını</a> kurun ve <b>kendi hesabınızla</b> giriş yapın.</li>
-      <li>Aşağıdaki düğmeye basın, sonra Claude uygulamasını tamamen kapatıp yeniden açın (Görev Yöneticisi'nde Claude işlemi kalmamalı). Bağlantı gerçekleşince burada "Bağlandı" yazar.</li>
-    </ol>
-    <div class="satir"><button class="btn" id="kClaudeBagla">Claude'a bağla</button></div>
+    <h3>2. Ana Beyin bağlantısı <span class="etk istege">İsteğe bağlı · Claude veya Gemini</span></h3>
+    <p>Kendi <b>Claude Desktop</b>, <b>Google Antigravity</b> veya <b>Gemini CLI</b> hesabınızı ofisin "ana beyni" (baş editörü) olarak bağlayabilirsiniz: görev dağıtır, literatür tarar, "çalışma yap" dediğinizde işi panelde yürütür. Claude'u olmayanlar Antigravity veya Gemini CLI ile ücretsiz Google hesaplarını kullanabilir.</p>
+    <div class="ab-satir">
+      <div class="ab-bas"><b>Claude Desktop <span class="etk" id="kClaudeDurum"></span></b><button class="btn ikincil" id="kClaudeBagla">Claude'a bağla</button></div>
+      <div class="sonuc" id="kClaudeAciklama"></div>
+    </div>
+    <div class="ab-satir">
+      <div class="ab-bas"><b>Google Antigravity (Gemini masaüstü) <span class="etk" id="kAgyDurum"></span></b><button class="btn" id="kAgyBagla">Antigravity'ye bağla</button></div>
+      <div class="sonuc" id="kAgyAciklama"></div>
+    </div>
+    <div class="ab-satir">
+      <div class="ab-bas"><b>Gemini CLI (Terminal) <span class="etk" id="kGeminiDurum"></span></b><button class="btn ikincil" id="kGeminiBagla">Gemini CLI'ya bağla</button></div>
+      <div class="sonuc" id="kGeminiAciklama"></div>
+    </div>
     <div class="sonuc" id="kClaudeSonuc"></div>
-    <div class="sonuc" id="kClaudeAciklama"></div>
   </div>
   <div class="kk">
     <h3>3. Profil <span class="etk istege">Önerilir</span> <span class="etk" id="kProfilDurum"></span></h3>
@@ -226,7 +282,7 @@
   </div>
   <div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn ikincil" id="kKapat">Kapat</button></div>
 </div></div>
-<div id="modal"><div><header><b id="mbaslik"></b><button class="btn ikincil" onclick="modal.style.display='none'">Kapat</button></header><div class="icerik msj" id="micerik"></div></div></div>
+<div id="modal"><div><header><b id="mbaslik"></b><span id="meylem" style="display:flex;gap:6px;align-items:center"><button class="btn ikincil" onclick="modal.style.display='none'">Kapat</button></span></header><div class="icerik msj" id="micerik"></div></div></div>
 
 <script>
 "use strict";
@@ -503,11 +559,13 @@ function sohbetEkle(m) {
   const d = document.createElement("div"); d.className = "msj" + ({ yazar: " yazar", claude: " claude", gorev: " gorevmsj", ajan: " ajan" }[m.rol] || "");
   const saat = new Date(m.t).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
   const aj = id => ajanHarita[id] || { ad: id, unvan: "", renk: "#888" };
+  const beyinAd = m.istemci || (ajanHarita.claude && ajanHarita.claude.ad) || "Ana Beyin";
+  if (ajanHarita.claude && ajanHarita.claude.renk) d.style.setProperty("--ana-beyin", ajanHarita.claude.renk);
   let kim;
-  if (m.rol === "yazar") kim = "Siz" + (m.kaynak === "claude-uygulamasi" ? ", Claude uygulamasından" : "");
-  else if (m.rol === "claude") kim = "Claude, ana beyin";
-  else if (m.rol === "gorev") kim = `📋 Claude → ${aj(m.kime).ad} (${aj(m.kime).unvan})`;
-  else if (m.rol === "ajan") { kim = `${aj(m.kimden).ad} (${aj(m.kimden).unvan}) → Claude, rapor`; d.style.setProperty("--r", aj(m.kimden).renk); }
+  if (m.rol === "yazar") kim = "Siz" + (m.kaynak === "claude-uygulamasi" ? `, ${beyinAd} uygulamasından` : "");
+  else if (m.rol === "claude") { kim = `${beyinAd}, ana beyin`; d.style.borderLeftColor = (ajanHarita.claude && ajanHarita.claude.renk) || "#7aa7ff"; }
+  else if (m.rol === "gorev") kim = `📋 ${beyinAd} → ${aj(m.kime).ad} (${aj(m.kime).unvan})`;
+  else if (m.rol === "ajan") { kim = `${aj(m.kimden).ad} (${aj(m.kimden).unvan}) → ${beyinAd}, rapor`; d.style.setProperty("--r", aj(m.kimden).renk); }
   else kim = "Defne, koordinatör";
   const govde = m.rol === "ajan" && m.metin.length > 900 ? `${md(m.metin.slice(0, 600))}<details><summary>Raporun tamamı</summary>${md(m.metin)}</details>` : md(m.metin);
   d.innerHTML = `<div class="kim">${esc(kim)}<time>${saat}</time></div><div class="govde">` + govde + "</div>";
@@ -534,21 +592,57 @@ function dosyalariCiz(l) {
   const gruplar = { notlarim: [], taslak: [], kaynaklar: [], notlar: [], diger: [] };
   for (const f of l) (gruplar[f.yol.split("/")[0]] || gruplar.diger).push(f);
   const ad = { notlarim: "Notlarım", taslak: "Taslaklarınız", kaynaklar: "Kaynaklar", notlar: "Ekip notları", diger: "Diğer" };
-  document.getElementById("dliste").innerHTML = Object.entries(gruplar).map(([k, v]) => `<div class="grup">${ad[k]} (${v.length})</div>` + (v.length ? v.sort((a, b) => b.zaman - a.zaman).map(f => `<div class="dosya" data-yol="${esc(f.yol)}"><span>${esc(f.yol.split("/").slice(1).join("/") || f.yol)}</span><span class="sag"><small>${boyutYaz(f.boyut)}</small>${/^taslak\/[^/]+\.(docx|txt|md)$/i.test(f.yol) ? `<button class="analiz" data-analiz="${esc(f.yol)}" title="Ekip tezi bölüm bölüm okur, tez haritası ve geliştirme planı çıkarır">Analiz et</button>` : ""}</span></div>`).join("") : `<small style="color:var(--muted)">—</small>`)).join("");
+  document.getElementById("dliste").innerHTML = Object.entries(gruplar).map(([k, v]) => `<div class="grup">${ad[k]} (${v.length})</div>` + (v.length ? v.sort((a, b) => b.zaman - a.zaman).map(f => {
+    const pdfMi = /\.pdf$/i.test(f.yol);
+    const analizBtn = /^taslak\/[^/]+\.(docx|pdf|txt|md)$/i.test(f.yol) ? `<button class="analiz" data-analiz="${esc(f.yol)}" title="Ekip belgeyi bölüm bölüm okur, tez haritası ve geliştirme planı çıkarır">Analiz et</button>` : "";
+    const taraBtn = pdfMi ? `<button class="alt-btn alt-kucuk" data-tara="${esc(f.yol)}" title="PDF metnini çıkar veya taranmış sayfaları OCR ile oku">OCR / Tara</button>` : "";
+    return `<div class="dosya" data-yol="${esc(f.yol)}"><span>${esc(f.yol.split("/").slice(1).join("/") || f.yol)}</span><span class="sag"><small>${boyutYaz(f.boyut)}</small>${taraBtn}${analizBtn}</span></div>`;
+  }).join("") : `<small style="color:var(--muted)">—</small>`)).join("");
+}
+async function pdfTaramaCalistir(yol, motor = "otomatik") {
+  const v = await fetch("/api/pdf/tara", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ yol, motor, zorla: true }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  if (v.hata) { alert(v.hata); return null; }
+  return v;
+}
+function modalDosyaAc(yol, v) {
+  document.getElementById("mbaslik").textContent = yol;
+  const ey = document.getElementById("meylem");
+  const pdfMi = /\.pdf$/i.test(yol);
+  ey.innerHTML = (pdfMi ? `<button class="btn ikincil" id="mOcrBtn" title="Windows/Tesseract OCR ile yeniden tara">OCR ile tara</button><button class="btn ikincil" id="mEvrenBtn" title="EVREN görsel yapay zekâ modeliyle sayfaları oku">Görsel YZ ile tara</button>` : "") + `<button class="btn ikincil" onclick="modal.style.display='none'">Kapat</button>`;
+  if (pdfMi) {
+    document.getElementById("mOcrBtn").onclick = async () => {
+      document.getElementById("micerik").textContent = "PDF OCR ile taranıyor, lütfen bekleyin…";
+      const r = await pdfTaramaCalistir(yol, "ocr");
+      if (r) document.getElementById("micerik").innerHTML = `<p style="color:var(--ok);font-size:12px">✓ Tarama tamamlandı (${esc(r.yontem)}, ${r.sayfaSayisi} sayfa)</p><pre style="white-space:pre-wrap;margin:0">${esc(r.onizleme)}</pre>`;
+    };
+    document.getElementById("mEvrenBtn").onclick = async () => {
+      document.getElementById("micerik").textContent = "PDF sayfaları EVREN görsel yapay zekâsı ile okunuyor…";
+      const r = await pdfTaramaCalistir(yol, "evren");
+      if (r) document.getElementById("micerik").innerHTML = `<p style="color:var(--ok);font-size:12px">✓ Görsel tarama tamamlandı (${esc(r.yontem)}, ${r.sayfaSayisi} sayfa)</p><pre style="white-space:pre-wrap;margin:0">${esc(r.onizleme)}</pre>`;
+    };
+  }
+  document.getElementById("micerik").innerHTML = v.hata ? esc(v.hata) : (/\.md$/i.test(yol) ? md(v.metin) : `<pre style="white-space:pre-wrap;margin:0">${esc(v.metin)}</pre>`);
+  modal.style.display = "flex";
 }
 document.getElementById("dliste").addEventListener("click", async e => {
+  const tr = e.target.closest("[data-tara]");
+  if (tr) {
+    tr.disabled = true; tr.textContent = "Taranıyor…";
+    const r = await pdfTaramaCalistir(tr.dataset.tara, "otomatik");
+    tr.disabled = false; tr.textContent = "OCR / Tara";
+    if (r) modalDosyaAc(tr.dataset.tara, { metin: r.onizleme });
+    return;
+  }
   const an = e.target.closest("[data-analiz]");
   if (an) {
-    if (!confirm(an.dataset.analiz + " analiz edilsin mi?\n\nEkip tezin tamamını bölüm bölüm okuyup tez haritası, uzman notları ve geliştirme planı çıkaracak. Uzun bir tez için birkaç dakika ve birkaç yüz bin token sürebilir.")) return;
+    if (!confirm(an.dataset.analiz + " analiz edilsin mi?\n\nEkip belgenin tamamını bölüm bölüm okuyup tez haritası, uzman notları ve geliştirme planı çıkaracak. Uzun bir tez için birkaç dakika ve birkaç yüz bin token sürebilir.")) return;
     const v = await (await fetch("/api/analiz", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ yol: an.dataset.analiz }) })).json();
     if (v.hata) alert(v.hata); else document.querySelector('#sekmeler [data-s="sohbet"]').click();
     return;
   }
   const d = e.target.closest(".dosya"); if (!d) return;
   const v = await (await fetch("/api/dosya?yol=" + encodeURIComponent(d.dataset.yol))).json();
-  document.getElementById("mbaslik").textContent = d.dataset.yol;
-  document.getElementById("micerik").innerHTML = v.hata ? esc(v.hata) : (/\.md$/i.test(d.dataset.yol) ? md(v.metin) : `<pre style="white-space:pre-wrap;margin:0">${esc(v.metin)}</pre>`);
-  modal.style.display = "flex";
+  modalDosyaAc(d.dataset.yol, v);
 });
 const SENTEZ_BOLUMLERI = ["Giriş", "Literatür / kuramsal çerçeve", "Yöntem", "Bulgular", "Tartışma", "Sonuç ve öneriler", "Belgenin tamamı"];
 document.getElementById("sentezBolum").innerHTML = SENTEZ_BOLUMLERI.map(b => `<option>${b}</option>`).join("");
@@ -603,15 +697,49 @@ function kurulumYaz(d) {
   else { mod.textContent = "EVREN bağlı"; mod.className = "rozet"; mod.style.cursor = ""; mod.onclick = null; }
   const ed = document.getElementById("kEvrenDurum");
   d.evren.var ? etiket(ed, "ok", "✓ Kayıtlı (" + d.evren.maske + ")") : etiket(ed, "yok", "✗ Eksik");
-  const cd = document.getElementById("kClaudeDurum"), c = d.claude;
   const zm = t => new Date(t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-  const ca = document.getElementById("kClaudeAciklama");
-  if (c.dogrulandi) { etiket(cd, "ok", "✓ Bağlandı · " + zm(c.sonBaglanti)); ca.textContent = "Claude" + (c.istemci ? " (" + c.istemci + ")" : "") + " bu klasördeki Tez Ofisi'ne en son " + zm(c.sonBaglanti) + " tarihinde gerçekten bağlandı."; ca.style.color = "#8ff0b8"; }
-  else if (c.tezOfisi) { etiket(cd, "uyari", "⏳ Claude henüz bağlanmadı"); ca.textContent = "Ayar yazıldı ama Claude bu bağlantıyı henüz başlatmadı. Claude'u tamamen kapatıp (Görev Yöneticisi → tüm Claude işlemleri → Görevi sonlandır) yeniden açın. Claude bağlandığında bu yazı kendiliğinden \"✓ Bağlandı\" olur."; ca.style.color = "#ffd28a"; }
-  else if (!c.claudeVar) { etiket(cd, "uyari", "Claude uygulaması bulunamadı"); ca.textContent = ""; }
-  else if (c.baskaKlasor) { etiket(cd, "uyari", "Başka bir klasöre bağlı"); ca.textContent = ""; }
-  else { etiket(cd, "uyari", "Bağlı değil"); ca.textContent = ""; }
-  if (c.baskaKlasor && !c.tezOfisi) document.getElementById("kClaudeSonuc").textContent = "Claude şu an başka bir klasördeki Tez Ofisi'ne bağlı: " + c.baskaKlasor + ". Bu klasöre bağlamak için düğmeye basın.";
+  const ist = (d.anaBeyin && d.anaBeyin.istemciler) || { claude: d.claude || {} };
+  const satirYaz = (c, ad, cdEl, acEl, kurulumNot) => {
+    if (!c || !cdEl) return;
+    if (c.dogrulandi) {
+      etiket(cdEl, "ok", "✓ Bağlandı · " + zm(c.sonBaglanti));
+      acEl.textContent = ad + (c.istemci ? " (" + c.istemci + ")" : "") + " bu klasöre en son " + zm(c.sonBaglanti) + " tarihinde bağlandı.";
+      acEl.style.color = "var(--ok)";
+    } else if (c.tezOfisi) {
+      etiket(cdEl, "uyari", "⏳ Henüz bağlanmadı");
+      acEl.textContent = kurulumNot;
+      acEl.style.color = "var(--uyari)";
+    } else if (!c.var && !(ad === "Claude" && c.claudeVar)) {
+      etiket(cdEl, "uyari", "Kurulu görünmüyor");
+      acEl.textContent = c.baskaKlasor ? "Başka bir klasöre bağlı: " + c.baskaKlasor : "";
+      acEl.style.color = "var(--muted)";
+    } else if (c.baskaKlasor) {
+      etiket(cdEl, "uyari", "Başka klasöre bağlı");
+      acEl.textContent = "Şu an başka bir klasöre bağlı: " + c.baskaKlasor + ". Bu klasöre bağlamak için düğmeye basın.";
+      acEl.style.color = "var(--uyari)";
+    } else {
+      etiket(cdEl, "uyari", "Bağlı değil");
+      acEl.textContent = "";
+    }
+  };
+  satirYaz(ist.claude, "Claude", document.getElementById("kClaudeDurum"), document.getElementById("kClaudeAciklama"),
+    "Ayar yazıldı ama Claude henüz başlatmadı. Claude uygulamasını tamamen kapatıp (Görev Yöneticisi) yeniden açın.");
+  satirYaz(ist.antigravity, "Antigravity", document.getElementById("kAgyDurum"), document.getElementById("kAgyAciklama"),
+    "Ayar (~/.gemini/config/mcp_config.json) yazıldı. Antigravity'de MCP sunucularını yenileyin veya uygulamayı yeniden açın.");
+  satirYaz(ist.gemini, "Gemini CLI", document.getElementById("kGeminiDurum"), document.getElementById("kGeminiAciklama"),
+    "Ayar (~/.gemini/settings.json) yazıldı. Terminalde 'gemini' başlatıp /mcp list ile kontrol edin.");
+  if (ajanHarita.claude && d.anaBeyin && d.anaBeyin.aktif) {
+    const t = d.anaBeyin.aktif.tur;
+    const g = t === "antigravity" ? { ad: "Antigravity", unvan: "Ana Beyin (Gemini)", renk: "#4285f4" }
+      : t === "gemini" ? { ad: "Gemini CLI", unvan: "Ana Beyin", renk: "#1a73e8" }
+      : t === "claude" ? { ad: "Claude", unvan: "Ana Beyin", renk: "#d97757" }
+      : null;
+    if (g && ajanHarita.claude.ad !== g.ad) {
+      Object.assign(ajanHarita.claude, g);
+      if (etiketler.claude) { etiketler.claude.ad.textContent = g.ad; etiketler.claude.anahtar = ""; }
+      kartlariCiz();
+    }
+  }
   profilYaz(d.profil);
   document.getElementById("kNode").textContent = "✓ " + d.node;
   const sv = d.surum || {}, gd = d.guncelleme || {}, ks = document.getElementById("kSurumDurum");
@@ -684,23 +812,29 @@ function profilYaz(p) {
   document.getElementById("girdi").placeholder = YER_TUTUCU[p.rol] || YER_TUTUCU.lisansustu;
   karsilamaYaz();
 }
-const ROL_KISA = { lisansustu: "Lisansüstü", lisans: "Lisans", danisman: "Danışman", arastirmaci: "Araştırmacı" };
-const BELGE_KISA = { tez: "tez", makale: "makale", proje: "proje önerisi", rapor: "teknik rapor" };
+const ROL_KISA = { lisans: "Lisans", lisansustu: "Yüksek lisans", doktora: "Doktora", docent: "Doçentlik", profesor: "Profesörlük", danisman: "Danışman", arastirmaci: "Araştırmacı" };
+const BELGE_KISA = { tez: "tez", makale: "makale", proje: "proje önerisi", docentlik: "akademik dosya", hakemlik: "hakem raporu", rapor: "teknik rapor" };
 const YER_TUTUCU = {
-  lisansustu: "Defne'ye yazın (ör. taslak/giris.docx dosyamı inceleyin). Ctrl+Enter ile gönderilir.",
   lisans: "Defne'ye yazın (ör. bitirme raporumun yöntem kısmına bakar mısınız?). Ctrl+Enter ile gönderilir.",
+  lisansustu: "Defne'ye yazın (ör. taslak/giris.pdf dosyamı inceleyin). Ctrl+Enter ile gönderilir.",
+  doktora: "Defne'ye yazın (ör. doktora tezimin kuramsal çerçevesini ve yöntem tutarlılığını değerlendirin). Ctrl+Enter ile gönderilir.",
+  docent: "Defne'ye yazın (ör. doçentlik dosyamın yayın-katkı tutarlılığını ve atıflarını inceleyin). Ctrl+Enter ile gönderilir.",
+  profesor: "Defne'ye yazın (ör. TÜBİTAK 1001 proje önerimizi veya jüri değerlendirme raporumuzu inceleyin). Ctrl+Enter ile gönderilir.",
   danisman: "Defne'ye yazın (ör. öğrencimin taslak/bolum2.docx dosyası için düzeltme listesi hazırlayın). Ctrl+Enter ile gönderilir.",
   arastirmaci: "Defne'ye yazın (ör. makalemi derginin hakemi gözüyle inceleyin). Ctrl+Enter ile gönderilir."
 };
 const KARSILAMA = {
-  lisansustu: "Merhaba, ben **Defne**. Tezinizde ekibimle birlikte size eşlik edeceğim.",
   lisans: "Merhaba, ben **Defne**. Bitirme projenizde ya da raporunuzda ekibimle birlikte size yardımcı olacağım; gerektiğinde adım adım ilerleriz.",
+  lisansustu: "Merhaba, ben **Defne**. Yüksek lisans / lisansüstü tezinizde ekibimle birlikte size eşlik edeceğim.",
+  doktora: "Merhaba, ben **Defne**. Doktora çalışmanızda özgün bilimsel katkı, yöntem savunulabilirliği ve uluslararası literatür açısından ekibimle birlikte size eşlik edeceğim.",
+  docent: "Merhaba, ben **Defne**. Doçentlik dosyanız ve akademik çalışmalarınız için yayın-atıf tutarlılığı, indeks dengesi ve jüri beklentileri açısından ekibimle birlikte çalışacağım.",
+  profesor: "Merhaba, ben **Defne**. Profesörlük dosyanız, büyük ölçekli araştırma projeleriniz veya jüri/hakem incelemelerinizde ekibimle birlikte doğrudan ve öz destek sunacağım.",
   danisman: "Merhaba, ben **Defne**. Öğrencinizin taslağını ekibimle birlikte danışman gözüyle okuyup öğrenciye iletebileceğiniz bir düzeltme listesi ve sorular hazırlarız.",
   arastirmaci: "Merhaba, ben **Defne**. Makalenizi, bildirinizi ya da proje önerinizi hakem ve panel gözüyle birlikte inceleyelim."
 };
 function karsilamaMetni() {
   const r = (profil && profil.rol) || "lisansustu";
-  return KARSILAMA[r] + "\n\n- Kaynaklarınızı ve taslaklarınızı **Dosyalar** sekmesine bırakın.\n- Sonra ne üzerinde çalıştığınızı yazın: konu, araştırma sorusu ya da incelememizi istediğiniz bölüm.\n\nMetni siz yazıyorsunuz; biz okuyor, araştırıyor, soruyor ve geri bildirim veriyoruz.";
+  return (KARSILAMA[r] || KARSILAMA.lisansustu) + "\n\n- Kaynaklarınızı ve taslaklarınızı (`.docx`, `.pdf`, `.txt`, `.md`) **Dosyalar** sekmesine bırakın; taranmış PDF'ler otomatik OCR ile okunur.\n- Canlı akademik literatür ve DOI doğrulama için **Tarama** sekmesini kullanın.\n- Sonra ne üzerinde çalıştığınızı yazın: konu, araştırma sorusu ya da incelememizi istediğiniz bölüm.\n\nMetni siz yazıyorsunuz; biz okuyor, tarıyor, soruyor ve geri bildirim veriyoruz.";
 }
 function karsilamaYaz() { const k = document.getElementById("karsilama"); if (k) k.querySelector(".govde").innerHTML = md(karsilamaMetni()); }
 document.getElementById("pRol").onchange = () => { document.getElementById("pDanismanNot").style.display = document.getElementById("pRol").value === "danisman" ? "" : "none"; };
@@ -727,11 +861,81 @@ function gorunumUygula(v) {
 }
 document.getElementById("gOfis").onclick = () => gorunumUygula("ofis");
 document.getElementById("gSade").onclick = () => gorunumUygula("sade");
-document.getElementById("kClaudeBagla").onclick = async () => {
+async function anaBeyinBagla(hedef) {
   const sonuc = document.getElementById("kClaudeSonuc");
-  const r = await fetch("/api/kurulum/claude", { method: "POST", headers: { "X-Tez-Ofisi": "1" } }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
-  sonuc.style.color = r.hata ? "#ffb4a2" : "#8ff0b8"; sonuc.textContent = r.hata ? "✗ " + r.hata : "✓ " + r.mesaj;
+  sonuc.style.color = "var(--muted)"; sonuc.textContent = "Ayar yazılıyor…";
+  const r = await fetch("/api/kurulum/ana-beyin", { method: "POST", headers: { "Content-Type": "application/json", "X-Tez-Ofisi": "1" }, body: JSON.stringify({ hedef }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  sonuc.style.color = r.hata ? "var(--hata)" : "var(--ok)"; sonuc.textContent = r.hata ? "✗ " + r.hata : "✓ " + r.mesaj;
   kurulumYaz(await (await fetch("/api/kurulum")).json());
+}
+document.getElementById("kClaudeBagla").onclick = () => anaBeyinBagla("claude");
+document.getElementById("kAgyBagla").onclick = () => anaBeyinBagla("antigravity");
+document.getElementById("kGeminiBagla").onclick = () => anaBeyinBagla("gemini");
+
+// ---------- Canlı Tarama ve Künye Doğrulama ----------
+let sonTaramaSonuclari = [];
+function taramaSonucCiz(r) {
+  const bilgi = document.getElementById("taramaBilgi");
+  const bar = document.getElementById("taramaKaydetBar");
+  const kutu = document.getElementById("taramaSonuc");
+  sonTaramaSonuclari = r.sonuclar || [];
+  bilgi.textContent = `${r.toplam || 0} sonuç bulundu` + (r.hatalar && r.hatalar.length ? ` · Uyarı: ${r.hatalar.join("; ")}` : "");
+  bar.style.display = sonTaramaSonuclari.length ? "" : "none";
+  kutu.innerHTML = sonTaramaSonuclari.map((x, i) => `
+    <div class="tarama-kart">
+      <h4><label style="cursor:pointer"><input type="checkbox" class="tsec" data-i="${i}" checked> ${esc(x.baslik)}</label></h4>
+      <div class="meta">${esc((x.yazarlar || []).slice(0, 4).join(", "))}${(x.yazarlar || []).length > 4 ? " vd." : ""} · ${esc(x.yil || "t.y.")} · ${esc(x.dergi || "—")} · Kaynak: ${esc((x.kaynaklar || []).join(", "))}${x.alintiSayisi != null ? " · Atıf: " + x.alintiSayisi : ""}</div>
+      <div class="kunye">${md(x.kunye || "")}</div>
+      ${x.ozet ? `<details><summary>Özeti göster</summary><p style="font-size:12.5px;margin:6px 0">${esc(x.ozet)}</p></details>` : ""}
+      <div class="eylem">
+        <button class="alt-btn" data-kopya="${i}">Künyeyi kopyala</button>
+        ${x.doi ? `<a class="alt-btn" href="https://doi.org/${encodeURIComponent(x.doi)}" target="_blank" rel="noopener">DOI</a>` : (x.url ? `<a class="alt-btn" href="${esc(x.url)}" target="_blank" rel="noopener">Bağlantı</a>` : "")}
+        ${x.pdfUrl ? `<a class="alt-btn" href="${esc(x.pdfUrl)}" target="_blank" rel="noopener">Açık PDF</a>` : ""}
+      </div>
+    </div>`).join("");
+}
+async function taramaYap() {
+  const sorgu = document.getElementById("taramaSorgu").value.trim();
+  if (!sorgu) return;
+  const kaynaklar = [...document.querySelectorAll(".tk:checked")].map(x => x.value);
+  const yilBas = document.getElementById("taramaYilBas").value || null;
+  const yilBit = document.getElementById("taramaYilBit").value || null;
+  const sadeceAcikErisim = document.getElementById("taramaOa").checked;
+  const btn = document.getElementById("taramaBtn");
+  btn.disabled = true; btn.textContent = "Taranıyor…";
+  document.getElementById("taramaBilgi").textContent = "Veri tabanları sorgulanıyor…";
+  const r = await fetch("/api/tarama", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sorgu, kaynaklar, yilBas, yilBit, limit: 8, sadeceAcikErisim }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  btn.disabled = false; btn.textContent = "Tara";
+  if (r.hata) { document.getElementById("taramaBilgi").textContent = "✗ " + r.hata; return; }
+  taramaSonucCiz(r);
+}
+document.getElementById("taramaBtn").onclick = taramaYap;
+document.getElementById("taramaSorgu").addEventListener("keydown", e => { if (e.key === "Enter") taramaYap(); });
+document.getElementById("taramaSonuc").addEventListener("click", async e => {
+  const b = e.target.closest("[data-kopya]");
+  if (!b) return;
+  const x = sonTaramaSonuclari[Number(b.dataset.kopya)];
+  if (!x) return;
+  try { await navigator.clipboard.writeText(x.kunye || ""); b.textContent = "✓ Kopyalandı"; setTimeout(() => { b.textContent = "Künyeyi kopyala"; }, 1500); } catch {}
+});
+document.getElementById("taramaKaydetBtn").onclick = async () => {
+  const sec = [...document.querySelectorAll(".tsec:checked")].map(x => sonTaramaSonuclari[Number(x.dataset.i)]).filter(Boolean);
+  if (!sec.length) return alert("Önce en az bir kaynak seçin.");
+  const konu = document.getElementById("taramaSorgu").value.trim() || "literatur";
+  const r = await fetch("/api/tarama/kaydet", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ konu, sonuclar: sec }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  if (r.hata) return alert(r.hata);
+  document.getElementById("taramaBilgi").textContent = `✓ ${sec.length} kaynak ${r.yol} dosyasına kaydedildi (Dosyalar sekmesinde görebilirsiniz).`;
+};
+document.getElementById("dogrulaBtn").onclick = async () => {
+  const kunye = document.getElementById("dogrulaGirdi").value.trim();
+  if (!kunye) return;
+  const out = document.getElementById("dogrulaSonuc");
+  out.style.color = "var(--muted)"; out.textContent = "Crossref ve OpenAlex'te doğrulanıyor…";
+  const r = await fetch("/api/tarama/dogrula", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kunye }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  if (r.hata) { out.style.color = "var(--hata)"; out.textContent = "✗ " + r.hata; return; }
+  const renk = r.durum === "dogrulandi" ? "var(--ok)" : r.durum === "benzer_bulundu" ? "var(--uyari)" : "var(--hata)";
+  out.innerHTML = `<div style="color:${renk};font-weight:600;margin-bottom:4px">${esc(r.mesaj)}</div>` +
+    (r.eslesenler || []).map(x => `<div class="tarama-kart"><div class="kunye">${md(x.kunye || "")}</div>${x.doi ? `<a class="alt-btn" href="https://doi.org/${encodeURIComponent(x.doi)}" target="_blank" rel="noopener">DOI: ${esc(x.doi)}</a>` : ""}</div>`).join("");
 };
 
 // ---------- Güncelleme ----------

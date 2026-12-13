@@ -15,8 +15,8 @@ Kurulum ekranındaki **Profil** bölümünden seçilir; ekip talimatlarını bun
 
 | Seçim | Seçenekler | Ne değişir |
 |---|---|---|
-| **Rol** | Lisansüstü öğrenci · Lisans öğrencisi · Danışman / öğretim üyesi · Araştırmacı / akademisyen | Danışman rolünde ekip, öğrenciye iletilebilecek bir düzeltme listesi ve yönlendirici sorular hazırlar; lisans öğrencisine daha öğretici anlatır; araştırmacıya hakem gözüyle kısa ve doğrudan geri bildirim verir |
-| **Belge türü** | Tez · Makale / bildiri · Proje önerisi · Bitirme projesi / teknik rapor | Beklenen yapı (ör. IMRaD, TÜBİTAK bölümleri) ve değerlendirici (jüri, dergi hakemi, panelist, komisyon) |
+| **Rol** | Lisans · Yüksek lisans · Doktora · Doçentlik · Profesörlük · Danışman · Araştırmacı | Doçentlik ve profesörlük rollerinde ekip jüri/ÜAK ölçütlerine, doktora rolünde özgün katkıya, danışman rolünde öğrenci düzeltme listesine, lisans öğrencisine öğretici anlatıma göre uyumlanır |
+| **Belge türü** | Tez · Makale / bildiri · Proje önerisi · Doçentlik / profesörlük dosyası · Hakem / jüri raporu · Bitirme projesi / teknik rapor | Beklenen yapı (IMRaD, TÜBİTAK, yükselme dosyası, jüri raporu) ve değerlendirici |
 | **Alan** | Eğitim ve sosyal · Sağlık · Mühendislik · Mimarlık, planlama ve tasarım · Fen · Genel + kendi alanınız | Yöntem önerileri (ör. deney düzeneği ve standartlar, tasarım araştırması, CONSORT) ve kaynak aranacak veri tabanları (ör. IEEE Xplore, Avery Index, PubMed) |
 | **Atıf stili** | APA 7 · IEEE · Chicago · Harvard · Vancouver · MLA · Kurum/dergi kılavuzu | Can'ın atıf ve kaynakça denetimi |
 
@@ -43,7 +43,7 @@ Kurulum ekranındaki **Profil** bölümünden seçilir; ekip talimatlarını bun
 | Adım | Ne yapılır |
 |---|---|
 | **1. EVREN API anahtarı** (zorunlu) | evren.ssyz.org.tr → e-Devlet ile giriş → *LLM Çıkarımı* → *API Anahtarı Oluştur*. Anahtarı yapıştırıp **Kaydet ve test et**'e basın. EVREN kullanım şartlarını onaylamanızı isterse metin ekranda açılır; okuyup **Okudum, kabul ediyorum** diyebilirsiniz. |
-| **2. Claude bağlantısı** (isteğe bağlı) | Claude masaüstü uygulamasında kendi hesabınızla giriş yapın, **Claude'a bağla**'ya basın, Claude'u tamamen kapatıp açın. Claude gerçekten bağlandığında ekranda **✓ Bağlandı** yazar. |
+| **2. Ana Beyin bağlantısı** (isteğe bağlı) | Claude'u olmayanlar **Google Antigravity** veya **Gemini CLI** ile ücretsiz Google hesaplarını bağlayabilir; Claude kullanıcıları da Claude Desktop üzerinden bağlanır. Kurulum ekranından ilgili düğmeye basıp uygulamayı yenilediğinizde **✓ Bağlandı** yazar. |
 | **3. Profil** (önerilir) | Rolünüz, belge türü, alan ailesi, alanınız ve atıf stili. Bkz. [Kimler için?](#kimler-için) |
 | **5. Sürüm ve güncelleme** | Yüklü sürümü ve güncel olup olmadığını gösterir. |
 
@@ -65,11 +65,11 @@ Ekrandaki her durum gerçekten denetlenmiştir: anahtar ancak EVREN kabul ederse
 | **Murat** · Hakem | Belgeyi türüne göre jüri, dergi hakemi ya da panelist gözüyle eleştirir |
 | **Elif** · Dil & Üslup | Anlatım bozuklukları, uzun cümleler, klişe ve dolgu ifadeler, tekdüzelik; 50 puanlık üslup değerlendirmesi. Yeniden yazmaz, yer ve öneri yönü gösterir |
 | **Can** · Atıf | Atıf–kaynakça tutarlılığını seçtiğiniz stile göre (APA, IEEE, Chicago…) denetler |
-| **Claude** · Ana beyin *(isteğe bağlı)* | Kendi Claude uygulamanızdan bağlanır, ekibi yönetir |
+| **Ana Beyin** *(Claude / Antigravity / Gemini CLI · isteğe bağlı)* | Kendi Claude veya Google/Gemini hesabınızdan MCP ile bağlanır, ekibi yönetir |
 
 ## Kullanım
 
-**Dosyalar** sekmesine kaynaklarınızı (makaleler) ve taslaklarınızı sürükleyin (.docx, .txt, .md; PDF'leri önce .txt olarak kaydedin). Sonra **Sohbet** sekmesinde Defne'ye ne istediğinizi yazın, örneğin:
+**Dosyalar** sekmesine kaynaklarınızı (makaleler) ve taslaklarınızı sürükleyin (`.docx`, `.pdf`, `.txt`, `.md`). Metin tabanlı PDF'ler doğrudan okunur; taranmış (resim) PDF'ler ise **OCR** veya **EVREN görsel yapay zekâ** ile taranıp metne dökülür. **Tarama** sekmesinden ise OpenAlex, Crossref, PubMed ve arXiv üzerinde canlı akademik literatür taraması ve DOI/künye doğrulaması yapabilirsiniz. Sonra **Sohbet** sekmesinde Defne'ye ne istediğinizi yazın, örneğin:
 
 - "taslak/giris.docx dosyamı jüri gözüyle inceleyin"
 - "kaynaklardaki çalışmalardan bir literatür tablosu çıkarın"
@@ -98,9 +98,9 @@ Tezi, makaleyi ya da raporu **taslak** olarak yükleyip Dosyalar sekmesinde **An
 
 100 sayfalık bir tezin analizi kabaca 300–600 bin token tutar. Bölüm özetleri birkaç EVREN modeline paralel dağıtılır ve uzmanlara ilgili bölümler önceden verilir; bu yüzden analiz ve tek bir isteğin yanıtı, her adımı ayrı soran yaklaşıma göre birkaç kat daha az model çağrısıyla tamamlanır.
 
-### Claude ana beyin olarak
+### Ana Beyin olarak Claude, Antigravity veya Gemini CLI
 
-Claude masaüstü uygulaması bağlıysa Claude'a yazdığınız istek panele düşer. Claude görevleri dağıtır, tezi bölüm bölüm okur, raporları değerlendirir ve sonucu panelde size yazar. Claude'a **"çalışma yap"** derseniz bütün konuşma panel sohbetinde de görünür. Claude EVREN kotanızı kullanmaz.
+Claude Desktop, Google Antigravity ya da Gemini CLI bağlıysa sohbetinizden verdiğiniz istek panele düşer. Ana Beyin görevleri dağıtır, tezi (.docx veya .pdf) bölüm bölüm okur, canlı literatür taraması ve künye doğrulaması yapar, raporları değerlendirip sonucu panelde size yazar. **"çalışma yap"** derseniz bütün konuşma panel sohbetinde de görünür. Bu bağlantı EVREN kotanızı kullanmaz.
 
 ![Claude görev dağıtıyor](uygulama/gorseller/claude-ana-beyin.png)
 
