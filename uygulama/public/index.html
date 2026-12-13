@@ -92,6 +92,10 @@
   .grup{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 4px}
   #birak{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--muted);font-size:13px;margin-bottom:6px}
   #birak.ustunde{border-color:var(--vurgu);color:var(--text)}
+  #sentezKutu{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:var(--panel2)}
+  #sentezKutu p{font-size:12.5px;color:var(--soluk);margin:4px 0 8px}
+  #sentezKutu .satir{display:flex;gap:8px}
+  #sentezKutu select{flex:1;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:13px var(--ui)}
 
   /* Sade görünüm düzeni: solda ekip listesi, ortada okuma sütunu */
   body.sade{grid-template-columns:290px 1fr}
@@ -150,7 +154,12 @@
   <div class="sayfa" id="gunluk"></div>
   <div class="sayfa" id="dosyalar">
     <div id="birak">Dosyaları buraya sürükleyin<br><small>.docx, .txt, .md — PDF'leri .txt olarak kaydedin</small><br><br>
-      Hedef: <label><input type="radio" name="hk" value="kaynaklar" checked> kaynaklar</label> <label><input type="radio" name="hk" value="taslak"> taslak</label></div>
+      Hedef: <label><input type="radio" name="hk" value="kaynaklar" checked> kaynaklar</label> <label><input type="radio" name="hk" value="taslak"> taslak</label> <label><input type="radio" name="hk" value="notlarim"> notlarım</label></div>
+    <div id="sentezKutu">
+      <b>Notlarımdan paragraf planı</b>
+      <p>Kerem, <i>notlarım</i> ve <i>kaynaklar</i> klasöründekileri eşleyip bir sentez tablosu ve paragraf paragraf plan çıkarır: ana iddia, dayanak, geçiş ve eksikler. Paragrafları siz yazarsınız.</p>
+      <div class="satir"><select id="sentezBolum" aria-label="Bölüm"></select><button class="btn" id="sentezBtn">Plan çıkar</button></div>
+    </div>
     <div id="dliste"></div>
   </div>
   <div id="yazi">
@@ -511,9 +520,9 @@ function gunlukEkle(g, canli) {
 }
 function boyutYaz(b) { return b > 1e6 ? (b / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1e3)) + " KB"; }
 function dosyalariCiz(l) {
-  const gruplar = { taslak: [], kaynaklar: [], notlar: [], diger: [] };
+  const gruplar = { notlarim: [], taslak: [], kaynaklar: [], notlar: [], diger: [] };
   for (const f of l) (gruplar[f.yol.split("/")[0]] || gruplar.diger).push(f);
-  const ad = { taslak: "Taslaklarınız", kaynaklar: "Kaynaklar", notlar: "Ekip notları", diger: "Diğer" };
+  const ad = { notlarim: "Notlarım", taslak: "Taslaklarınız", kaynaklar: "Kaynaklar", notlar: "Ekip notları", diger: "Diğer" };
   document.getElementById("dliste").innerHTML = Object.entries(gruplar).map(([k, v]) => `<div class="grup">${ad[k]} (${v.length})</div>` + (v.length ? v.sort((a, b) => b.zaman - a.zaman).map(f => `<div class="dosya" data-yol="${esc(f.yol)}"><span>${esc(f.yol.split("/").slice(1).join("/") || f.yol)}</span><span class="sag"><small>${boyutYaz(f.boyut)}</small>${/^taslak\/[^/]+\.(docx|txt|md)$/i.test(f.yol) ? `<button class="analiz" data-analiz="${esc(f.yol)}" title="Ekip tezi bölüm bölüm okur, tez haritası ve geliştirme planı çıkarır">Analiz et</button>` : ""}</span></div>`).join("") : `<small style="color:var(--muted)">—</small>`)).join("");
 }
 document.getElementById("dliste").addEventListener("click", async e => {
@@ -530,6 +539,13 @@ document.getElementById("dliste").addEventListener("click", async e => {
   document.getElementById("micerik").innerHTML = v.hata ? esc(v.hata) : (/\.md$/i.test(d.dataset.yol) ? md(v.metin) : `<pre style="white-space:pre-wrap;margin:0">${esc(v.metin)}</pre>`);
   modal.style.display = "flex";
 });
+const SENTEZ_BOLUMLERI = ["Giriş", "Literatür / kuramsal çerçeve", "Yöntem", "Bulgular", "Tartışma", "Sonuç ve öneriler", "Belgenin tamamı"];
+document.getElementById("sentezBolum").innerHTML = SENTEZ_BOLUMLERI.map(b => `<option>${b}</option>`).join("");
+document.getElementById("sentezBtn").onclick = async () => {
+  const bolum = document.getElementById("sentezBolum").value;
+  const v = await fetch("/api/sentez", { method: "POST", headers: { "Content-Type": "application/json", "X-Tez-Ofisi": "1" }, body: JSON.stringify({ bolum }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  if (v.hata) { alert(v.hata); if (/anahtar/i.test(v.hata)) kurulumAc(); } else document.querySelector('#sekmeler [data-s="sohbet"]').click();
+};
 const birak = document.getElementById("birak");
 ["dragover", "dragenter"].forEach(ev => birak.addEventListener(ev, e => { e.preventDefault(); birak.classList.add("ustunde"); }));
 ["dragleave", "drop"].forEach(ev => birak.addEventListener(ev, () => birak.classList.remove("ustunde")));

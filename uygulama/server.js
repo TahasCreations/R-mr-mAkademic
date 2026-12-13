@@ -93,7 +93,7 @@ if (!AYAR.apiKey && !AYAR.mock) {
 }
 
 // ---------- Çalışma klasörü ----------
-for (const k of ["", "kaynaklar", "taslak", "notlar"]) fs.mkdirSync(path.join(AYAR.calisma, k), { recursive: true });
+for (const k of ["", "kaynaklar", "taslak", "notlar", "notlarim"]) fs.mkdirSync(path.join(AYAR.calisma, k), { recursive: true });
 const OTURUM = path.join(AYAR.calisma, ".oturum.json");
 let oturum = { gecmis: [], gunluk: [], kullanim: { girdi: 0, cikti: 0, istek: 0 } };
 try { oturum = Object.assign(oturum, JSON.parse(fs.readFileSync(OTURUM, "utf8"))); } catch {}
@@ -358,10 +358,12 @@ function aktifTezBaglami() {
 // Görev metninde adı geçen dosyaları önceden okur: ajan "dosyayı oku" için ayrı bir model çağrısı harcamasın.
 const ON_YUKLEME_SINIRI = 60000;
 function onYukleme(ajan, gorev, ekBloklar) {
+  // açıkça verilen bloklar (ör. sentez girdileri) için sınır biraz genişler, en fazla 100K karakter
+  const sinir = Math.min(100000, Math.max(ON_YUKLEME_SINIRI, (ekBloklar || []).reduce((t, b) => t + b.metin.length, 0) + 15000));
   const bloklar = [], okunan = [];
   let toplam = 0;
   const ekle = (baslik, metin, anahtar) => {
-    if (toplam + metin.length > ON_YUKLEME_SINIRI) return;
+    if (toplam + metin.length > sinir) return;
     toplam += metin.length; okunan.push(anahtar);
     const olcum = ajan.id === "editor" ? cumleOlcumu(metin) : "";
     bloklar.push(`### ${baslik}\n"""\n${metin}\n"""${olcum}`);
@@ -376,12 +378,12 @@ function onYukleme(ajan, gorev, ekBloklar) {
       if (t.length > 45000) { bloklar.push(`### ${d.yol}\n(Uzun dosya; ilgili bölümleri bolum_oku ile oku. Bölümler:\n${bolumListesiMetni(d.yol)})`); continue; }
       ekle(d.yol, t, d.yol);
     } catch {}
-    if (toplam >= ON_YUKLEME_SINIRI) break;
+    if (toplam >= sinir) break;
   }
   return { metin: bloklar.length ? "\n\nÖNCEDEN OKUNAN DOSYALAR (tekrar okuma):\n" + bloklar.join("\n\n") : "", okunan };
 }
 
-async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam, ekBloklar) {
+async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam, ekBloklar, zorunluNot) {
   const dosyalar = dosyaListesi().map(d => d.yol).join("\n") || "(boş)";
   const on = devam && devam.mesajlar && devam.mesajlar.length ? { metin: "", okunan: [] } : onYukleme(ajan, gorev, ekBloklar);
   for (const y of on.okunan) gunluk(ajan.id, null, "📖 " + y + " okundu");
@@ -436,7 +438,7 @@ async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam, ekBloklar) {
     } else {
       durum(ajan.id, "yaziyor", kisa || "Raporu hazırlıyorum");
       if (k.not_icerik) { // not + rapor tek adımda
-        let yol = String(k.not_yol || `notlar/${ajan.id}.md`);
+        let yol = String(zorunluNot || k.not_yol || `notlar/${ajan.id}.md`);
         if (!yol.startsWith("notlar/")) yol = "notlar/" + path.basename(yol);
         if (!/\.md$/i.test(yol)) yol += ".md";
         try {
@@ -484,7 +486,8 @@ ${ekipListesi}
 Yalnızca şu JSON'u döndür:
 {"yanit": "Ekibe iş gerekmiyorsa yazara doğrudan yanıtın (gerekiyorsa boş bırak)",
  "gorevler": [{"ajan": "ekip id", "gorev": "o kişiye net, tek cümlelik görev; hangi dosyaya bakacağını belirt"}]}
-Selamlaşma, kısa soru ya da netleştirme gereken durumlarda görev verme, yazara soru sor. En fazla 4 görev ver.` },
+Selamlaşma, kısa soru ya da netleştirme gereken durumlarda görev verme, yazara soru sor. En fazla 4 görev ver.
+Yazar notlarını ya da kaynaklarını paragraflara dökmekte yardım isterse (paragraf planı, sentez tablosu, notlarımı düzenle) görevi literatur'e (Kerem) ver ve göreve "SENTEZ VE PARAGRAF PLANI GÖREVİ" ile başla. Ekip yazar adına paragraf ya da bölüm metni yazmaz; böyle bir istekte bunu nazikçe söyle ve paragraf planı öner.` },
     { role: "user", content: `Konuşma:\n${baglamOzeti()}\n\nÇalışma klasörü dosyaları:\n${dosyaListesi().map(d => d.yol).join("\n") || "(boş)"}${aktifTezBaglami()}` }
   ], { tur: "plan" })) || { yanit: "Mesajınızı tam anlayamadım, biraz daha açar mısınız?", gorevler: [] };
 
@@ -651,6 +654,47 @@ async function tezAnalizi(yol) {
   koordinatorYanit(`**${ad}** belgesini ekipçe okuduk (${n} bölüm). Artık sonraki tüm konuşmalarda bu belgeyi bağlam olarak kullanıyoruz.\n\n` +
     `- Tez haritası: \`notlar/${ad}-tez-haritasi.md\`\n- Bölüm özetleri: \`notlar/${ad}-bolum-ozetleri.md\`\n- Uzman notları: ${ekip.map(a => "`notlar/" + ad + "-gelistirme-" + a.id + ".md`").join(", ")}\n- **Geliştirme planı:** \`notlar/${ad}-gelistirme-plani.md\`${kritik ? ` (${kritik} kritik madde)` : ""}\n\n` +
     (plan.split(/\n## /)[1] ? "## " + plan.split(/\n## /)[1] + "\n\n" : "") + "Planın tamamını Dosyalar sekmesinden açabilirsiniz. Hangi maddeden başlamak istersiniz?");
+}
+
+// ---------- Sentez ve paragraf planı (Kerem) ----------
+// Yazarın notlarını ve kaynaklarını paragraf planına ve kanıt haritasına dönüştürür; paragraf YAZMAZ.
+const SENTEZ_BOLUMLERI = ["Giriş", "Literatür / kuramsal çerçeve", "Yöntem", "Bulgular", "Tartışma", "Sonuç ve öneriler", "Belgenin tamamı"];
+function sentezGirdileri() {
+  // Yalnızca yazarın kendi klasörleri: notlarim/ (ham notlar), taslak/, kaynaklar/ ve tez profili. Ekibin notlar/ klasörü girdi değildir.
+  const bloklar = [];
+  for (const d of dosyaListesi()) {
+    const kok = d.yol.split("/")[0];
+    const oncelik = { notlarim: 0, taslak: 1, kaynaklar: 2 }[kok] ?? (d.yol === "tez-profili.md" ? 3 : null);
+    if (oncelik === null || d.yol.includes("/eski-surumler/")) continue;
+    try {
+      let t = dosyaMetni(d.yol);
+      if (t.length > 25000) t = t.slice(0, 25000) + "\n…(kısaltıldı)";
+      bloklar.push({ baslik: d.yol, metin: t, anahtar: d.yol, oncelik });
+    } catch {}
+  }
+  return bloklar.sort((a, b) => a.oncelik - b.oncelik);
+}
+async function sentezPlani(bolum) {
+  const kerem = EKIP.find(a => a.id === "literatur");
+  const girdiler = sentezGirdileri();
+  const sade = bolum.toLocaleLowerCase("tr-TR").replace(/[çğıöşü]/g, c => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" }[c])).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const dosyaAdi = "notlar/paragraf-plani-" + sade + ".md";
+  isAta("literatur", `Paragraf planı: ${bolum}`, true);
+  durum("koordinator", "toplanti", "Kerem'e sentez işi");
+  gunluk("koordinator", "literatur", `${bolum} için notlar ve kaynaklardan sentez tablosu ve paragraf planı`);
+  ilerleme(`Kerem notları ve kaynakları eşliyor (${girdiler.length} dosya)`, 20);
+  if (!girdiler.some(g => /^(notlarim|kaynaklar)\//.test(g.anahtar))) { isAta("literatur", ""); durum("koordinator", "bos", ""); ilerleme("", 100);
+    return koordinatorYanit("Plan çıkarmak için önce notlarınızı **Dosyalar** sekmesinde **notlarım** klasörüne, kaynak özetlerinizi **kaynaklar** klasörüne bırakın."); }
+  const gorev = `SENTEZ VE PARAGRAF PLANI GÖREVİ. Bölüm: "${bolum}". Yazarın notlarını (notlarim/), taslaklarını ve kaynaklarını eşleştirip talimatındaki biçimde sentez tablosu ve paragraf planı çıkar. Planı bitir eylemiyle ${dosyaAdi} dosyasına not olarak kaydet (not_yol/not_icerik); raporunda (icerik) planın kısa özetini ve en önemli 3 eksiği ver. Paragraf ya da tam cümleli metin yazma.`;
+  let rapor;
+  try { rapor = await ajanCalistir(kerem, gorev, baglamOzeti(), 4, null, girdiler.slice(0, 40), dosyaAdi); }
+  catch (e) { rapor = "HATA: " + e.message; }
+  if (!fs.existsSync(guvenliYol(dosyaAdi)) && !rapor.startsWith("HATA")) notYaz(dosyaAdi, "Kerem (Literatür): sentez ve paragraf planı", rapor);
+  gunluk("literatur", "koordinator", rapor);
+  isAta("literatur", ""); durum("literatur", "bos", ""); ilerleme("", 100);
+  koordinatorYanit(rapor.startsWith("HATA") ? "⚠️ Plan çıkarılamadı: " + rapor.slice(6) :
+    `**${bolum}** için Kerem'in sentez tablosu ve paragraf planı hazır: \`${dosyaAdi}\`\n\n${rapor}\n\n` +
+    `Plan yalnızca iskelet ve kanıt haritasıdır; paragrafları bu sıraya göre **kendi cümlelerinizle** yazın. Yazdığınız metni **taslak** klasörüne koyduğunuzda Elif dil ve üslup, Murat bütünlük, Can atıf açısından inceleyebilir.`);
 }
 
 async function isBaslat(fn) {
@@ -931,6 +975,17 @@ const sunucu = http.createServer(async (req, res) => {
       yazarMesaji(metin.trim()).catch(e => { durum("koordinator", "bos", ""); koordinatorYanit("⚠️ Bir hata oluştu: " + e.message); mesgul = false; yay("mesgul", false); });
       return;
     }
+    if (u.pathname === "/api/sentez" && req.method === "POST") {
+      const { bolum } = JSON.parse((await govdeOku(req, 1e4)).toString("utf8") || "{}");
+      const b = SENTEZ_BOLUMLERI.includes(bolum) ? bolum : "Belgenin tamamı";
+      if (!AYAR.apiKey && !AYAR.mock) return json(res, 400, { hata: "EVREN API anahtarı girilmemiş. Kurulum ekranından kendi anahtarınızı girin." });
+      if (mesgul) return json(res, 409, { hata: "Ekip şu an çalışıyor, bitince tekrar deneyin." });
+      oturum.gecmis.push({ rol: "yazar", metin: `🧭 **${b}** için notlarımdan ve kaynaklarımdan sentez tablosu ve paragraf planı istiyorum.`, t: Date.now() }); kaydet();
+      yay("sohbet", oturum.gecmis[oturum.gecmis.length - 1]);
+      json(res, 200, { ok: true });
+      isBaslat(() => sentezPlani(b));
+      return;
+    }
     if (u.pathname === "/api/analiz" && req.method === "POST") {
       const { yol } = JSON.parse((await govdeOku(req, 1e5)).toString("utf8") || "{}");
       try { bolumle(yol); } catch (e) { return json(res, 400, { hata: e.message }); }
@@ -1005,7 +1060,7 @@ const sunucu = http.createServer(async (req, res) => {
       try { return json(res, 200, { yol, metin: dosyaMetni(yol) }); } catch (e) { return json(res, 400, { hata: e.message }); }
     }
     if (u.pathname === "/api/yukle" && req.method === "POST") {
-      const hedef = u.searchParams.get("klasor") === "taslak" ? "taslak" : "kaynaklar";
+      const hedef = ["taslak", "notlarim"].includes(u.searchParams.get("klasor")) ? u.searchParams.get("klasor") : "kaynaklar";
       const ad = path.basename(u.searchParams.get("ad") || "dosya.txt");
       const veri = await govdeOku(req), hedefYol = guvenliYol(hedef + "/" + ad);
       if (fs.existsSync(hedefYol)) { // eski sürümü yedekle

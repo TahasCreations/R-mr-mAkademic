@@ -1,0 +1,22 @@
+# Tez Ofisi: geliştirici kuralları
+
+EVREN modelleriyle çalışan, tez/makale/proje önerisi/teknik rapor yazarlarına geri bildirim veren çok ajanlı sistem. Node 18+, **bağımlılık yok**.
+
+## Değişmez ilke
+**Metni yazar kendisi yazar.** Hiçbir ajan ya da akış yazar adına bölüm, paragraf veya tam cümleli metin üretmez; üretilmiş metni "insansı" hale getirmez ya da yapay zekâ tespitinden kaçırmaz. Bu ilkeyi zayıflatan özellik ekleme (ör. nottan bölüm yazan ajan, humanizer). İzin verilenler: araştırma, özet, sentez tablosu, paragraf **planı** (iskelet ve kanıt haritası), soru, geri bildirim, denetim.
+
+## Yapı
+- `Tez Ofisi.bat`: kurar ve açar. `uygulama/`: tüm kod. Kökte `config.json` ve `calisma/`: kullanıcı verisi, **asla commit edilmez**.
+- `uygulama/server.js`: sunucu, ajan döngüsü (`ajanCalistir`), koordinatör (`isle`), tez analizi (`tezAnalizi`), sentez ve paragraf planı (`sentezPlani`), profil (`PROFIL`, `sistemi()`), kurulum, güncelleme.
+- `uygulama/agents.js`: ajan talimatları; `{{PROFIL}}` gibi yer tutucuları `sistemi()` doldurur.
+- `uygulama/tez-ofisi-mcp.js`: Claude köprüsü (MCP araçları). `uygulama/mcp-kur.js`: Claude ayar dosyaları. `uygulama/guncelleme.js`: git/ZIP güncelleme.
+- `uygulama/public/index.html`: tek dosya panel (Ofis/Sade görünüm).
+
+## Ekip
+Defne (koordinatör), Kerem (literatür + sentez ve paragraf planı), Selin (yöntem), Murat (hakem), Elif (dil ve üslup, 50 puanlık değerlendirme), Can (atıf, stil profilden). Claude (MCP) ana beyin.
+
+## Kurallar
+- Hız: görevde adı geçen dosyalar ön-yüklenir (`onYukleme`); `bitir` eylemi not ve raporu tek çağrıda verir. EVREN model başına 2 eşzamanlı istek kabul eder.
+- Kullanıcının kişisel bilgisi (anahtar, tez başlığı, alanı, bilgisayar yolları) depoya, README'ye ya da görsellere girmez. Görseller deneme modunda örnek içerikle çekilir.
+- `.bat`/`.vbs`/`.ps1`: CRLF ve ASCII.
+- Değişiklikten önce ve sonra: `node --check`, panel JS'i için sözdizimi denetimi, deneme modunda (`"mock": true`) uçtan uca deneme.

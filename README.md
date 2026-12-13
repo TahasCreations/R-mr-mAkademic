@@ -60,7 +60,7 @@ Ekrandaki her durum gerçekten denetlenmiştir: anahtar ancak EVREN kabul ederse
 | Ajan | Görevi |
 |---|---|
 | **Defne** · Koordinatör | Mesajınızı anlar, işi ekibe dağıtır, raporları toplayıp size soru ve sonraki adım önerisiyle döner |
-| **Kerem** · Literatür | Kaynakları özetler; ortak bulguları, çelişkileri, boşlukları çıkarır |
+| **Kerem** · Literatür | Kaynakları özetler; ortak bulguları, çelişkileri, boşlukları çıkarır. Notlarınızdan sentez tablosu ve paragraf planı hazırlar |
 | **Selin** · Yöntem | Desen, örneklem, veri toplama, geçerlik-güvenirlik seçenekleri sunar; kararı size bırakır |
 | **Murat** · Hakem | Belgeyi türüne göre jüri, dergi hakemi ya da panelist gözüyle eleştirir |
 | **Elif** · Dil & Üslup | Anlatım bozuklukları, uzun cümleler, klişe ve dolgu ifadeler, tekdüzelik; 50 puanlık üslup değerlendirmesi. Yeniden yazmaz, yer ve öneri yönü gösterir |
@@ -82,6 +82,15 @@ Bir istek yazdığınızda Defne ekibi toplantı masasında toplar. Her ajanın 
 Ekibin ayrıntılı notları `calisma/notlar/` klasörüne kaydedilir.
 
 ![Dosyalar sekmesi](uygulama/gorseller/dosyalar.png)
+
+### Notlarınızdan paragraf planı
+
+Ham notlarınızı **notlarım** klasörüne, kaynak özetlerinizi **kaynaklar** klasörüne bırakın; Dosyalar sekmesinde bölümü seçip **Plan çıkar**'a basın. Kerem iki şey hazırlar:
+
+- **Sentez tablosu:** her tema için notunuz, onu destekleyen ve onunla çelişen kaynaklar, kanıt durumu
+- **Paragraf planı:** her paragraf için ana iddia (sizin notunuzdan), dayanak, bir önceki paragraftan geçiş ve eksikler
+
+Plan iskelet ve kanıt haritasıdır, paragraf metni içermez; paragrafları kendi cümlelerinizle yazarsınız. Yazdığınız metni **taslak** klasörüne koyduğunuzda Elif, Murat ve Can inceleyebilir. Sonuç `calisma/notlar/paragraf-plani-<bölüm>.md` dosyasına kaydedilir.
 
 ### Belgenin tamamını analiz ettirme
 
@@ -116,7 +125,7 @@ Tez Ofisi.bat      ← kurar ve açar
 README.md, LICENSE
 uygulama/          ← uygulamanın kodu (güncellemeyle yenilenir)
 config.json        ← sizin ayarlarınız ve anahtarınız (ilk açılışta oluşur, yerel)
-calisma/           ← kaynaklarınız, taslaklarınız, ekibin notları (yerel)
+calisma/           ← notlarım, kaynaklar, taslaklar ve ekibin notları (yerel)
 ```
 
 Ayarlar `config.json` içinden de değiştirilebilir: `"otoKapanDakika"` (pencere kapalıyken kaç dakika sonra kapanacağı; 0 = hiç), `"mock": true` (anahtarsız deneme modu), `"port"`.
