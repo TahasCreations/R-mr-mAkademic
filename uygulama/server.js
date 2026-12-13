@@ -371,6 +371,7 @@ function onYukleme(ajan, gorev, ekBloklar) {
   for (const b of ekBloklar || []) ekle(b.baslik, b.metin, b.anahtar);
   const metin = String(gorev || "");
   for (const d of dosyaListesi()) {
+    if (okunan.includes(d.yol)) continue;
     if (d.yol.startsWith("notlar/") && !metin.includes(d.yol)) continue;
     if (!metin.includes(d.yol) && !(path.basename(d.yol).length > 6 && metin.includes(path.basename(d.yol)))) continue;
     try {
@@ -476,6 +477,9 @@ async function yazarMesaji(metin) {
 }
 
 async function isle() {
+  // Yazar açıkça "planı metne dök" / "taslağı yaz" dediyse Defne'ye sorulmadan Kerem'in taslak işi başlar
+  const sonYazar = [...oturum.gecmis].reverse().find(m => m.rol === "yazar");
+  if (sonYazar && taslakIstegiMi(sonYazar.metin)) return taslakYaz(sonYazar.metin);
   isAta("koordinator", "Yazarın mesajını ele alıyor", true);
   durum("koordinator", "dusunuyor", "Mesajı değerlendiriyorum…");
   const ekipListesi = EKIP.map(a => `- ${a.id}: ${a.ad} (${a.unvan})`).join("\n");
@@ -487,11 +491,11 @@ Yalnızca şu JSON'u döndür:
 {"yanit": "Ekibe iş gerekmiyorsa yazara doğrudan yanıtın (gerekiyorsa boş bırak)",
  "gorevler": [{"ajan": "ekip id", "gorev": "o kişiye net, tek cümlelik görev; hangi dosyaya bakacağını belirt"}]}
 Selamlaşma, kısa soru ya da netleştirme gereken durumlarda görev verme, yazara soru sor. En fazla 4 görev ver.
-Yazar notlarını ya da kaynaklarını paragraflara dökmekte yardım isterse (paragraf planı, sentez tablosu, notlarımı düzenle) görevi literatur'e (Kerem) ver ve göreve "SENTEZ VE PARAGRAF PLANI GÖREVİ" ile başla. Ekip yazar adına paragraf ya da bölüm metni yazmaz; böyle bir istekte bunu nazikçe söyle ve paragraf planı öner.` },
+Yazar notlarını ya da kaynaklarını paragraflara dökmekte yardım isterse (paragraf planı, sentez tablosu, notlarımı düzenle) görevi literatur'e (Kerem) ver ve göreve "SENTEZ VE PARAGRAF PLANI GÖREVİ" ile başla. Ekip kendiliğinden yazar adına paragraf ya da bölüm metni yazmaz. Tek istisna: yazar bir paragraf planı çıkardıktan sonra açıkça "planı metne dök" ya da "taslağı yaz" yazarsa sistem Kerem'e taslak görevini kendisi verir; sen "PLANI TASLAĞA DÖKME GÖREVİ" verme. Yazar metin isterse ama bu ifadeleri kullanmadıysa, önce paragraf planı çıkarmasını, sonra "planı metne dök" yazmasını söyle.` },
     { role: "user", content: `Konuşma:\n${baglamOzeti()}\n\nÇalışma klasörü dosyaları:\n${dosyaListesi().map(d => d.yol).join("\n") || "(boş)"}${aktifTezBaglami()}` }
   ], { tur: "plan" })) || { yanit: "Mesajınızı tam anlayamadım, biraz daha açar mısınız?", gorevler: [] };
 
-  const gorevler = (plan.gorevler || []).filter(g => EKIP.some(a => a.id === g.ajan)).slice(0, 4);
+  const gorevler = (plan.gorevler || []).filter(g => EKIP.some(a => a.id === g.ajan) && !/TASLA[ĞG]A D[ÖO]KME/i.test(String(g.gorev || ""))).slice(0, 4);
   if (!gorevler.length) {
     return koordinatorYanit(plan.yanit || "Nasıl yardımcı olabilirim?");
   }
@@ -657,7 +661,7 @@ async function tezAnalizi(yol) {
 }
 
 // ---------- Sentez ve paragraf planı (Kerem) ----------
-// Yazarın notlarını ve kaynaklarını paragraf planına ve kanıt haritasına dönüştürür; paragraf YAZMAZ.
+// Yazarın notlarını ve kaynaklarını paragraf planına ve kanıt haritasına dönüştürür; plan paragraf metni içermez (taslak için bkz. taslakYaz).
 const SENTEZ_BOLUMLERI = ["Giriş", "Literatür / kuramsal çerçeve", "Yöntem", "Bulgular", "Tartışma", "Sonuç ve öneriler", "Belgenin tamamı"];
 function sentezGirdileri() {
   // Yalnızca yazarın kendi klasörleri: notlarim/ (ham notlar), taslak/, kaynaklar/ ve tez profili. Ekibin notlar/ klasörü girdi değildir.
@@ -677,8 +681,7 @@ function sentezGirdileri() {
 async function sentezPlani(bolum) {
   const kerem = EKIP.find(a => a.id === "literatur");
   const girdiler = sentezGirdileri();
-  const sade = bolum.toLocaleLowerCase("tr-TR").replace(/[çğıöşü]/g, c => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" }[c])).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const dosyaAdi = "notlar/paragraf-plani-" + sade + ".md";
+  const dosyaAdi = "notlar/paragraf-plani-" + sadeAd(bolum) + ".md";
   isAta("literatur", `Paragraf planı: ${bolum}`, true);
   durum("koordinator", "toplanti", "Kerem'e sentez işi");
   gunluk("koordinator", "literatur", `${bolum} için notlar ve kaynaklardan sentez tablosu ve paragraf planı`);
@@ -694,7 +697,59 @@ async function sentezPlani(bolum) {
   isAta("literatur", ""); durum("literatur", "bos", ""); ilerleme("", 100);
   koordinatorYanit(rapor.startsWith("HATA") ? "⚠️ Plan çıkarılamadı: " + rapor.slice(6) :
     `**${bolum}** için Kerem'in sentez tablosu ve paragraf planı hazır: \`${dosyaAdi}\`\n\n${rapor}\n\n` +
-    `Plan yalnızca iskelet ve kanıt haritasıdır; paragrafları bu sıraya göre **kendi cümlelerinizle** yazın. Yazdığınız metni **taslak** klasörüne koyduğunuzda Elif dil ve üslup, Murat bütünlük, Can atıf açısından inceleyebilir.`);
+    `Plan yalnızca iskelet ve kanıt haritasıdır; paragrafları bu sıraya göre **kendi cümlelerinizle** yazın. Yazdığınız metni **taslak** klasörüne koyduğunuzda Elif dil ve üslup, Murat bütünlük, Can atıf açısından inceleyebilir.\n\n` +
+    `İsterseniz sohbete **"planı metne dök"** ya da **"taslağı yaz"** yazın; Kerem bu plandaki maddelere ve kaynaklara dayanarak ilk taslak paragrafları çıkarır.`);
+}
+
+// ---------- Planı taslağa dökme (Kerem) ----------
+// YALNIZCA yazar açıkça "planı metne dök" ya da "taslağı yaz" dediğinde çalışır. Girdi: paragraf planı + yazarın kendi klasörleri.
+function sadeAd(s) {
+  return String(s || "").toLocaleLowerCase("tr-TR").replace(/[çğıöşü]/g, c => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" }[c])).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+function taslakIstegiMi(metin) {
+  const m = " " + sadeAd(metin).replace(/-/g, " ") + " ";
+  return /\bplan\w* metne dok(|er misin|ebilir misin|un|sun|sene)\b/.test(m)
+      || /\bmetne dok(|er misin|ebilir misin|un|sun|sene)\b/.test(m) && /\bplan/.test(m)
+      || /\btaslag?i yaz(|ar misin|abilir misin|in|sin|sana)\b/.test(m);
+}
+const BOLUM_ANAHTAR = [["giris", /\bgiris/], ["literatur-kuramsal-cerceve", /\b(literatur|kuramsal|alanyazin)/], ["yontem", /\byontem/],
+  ["bulgular", /\bbulgu/], ["tartisma", /\btartisma/], ["sonuc-ve-oneriler", /\bsonuc/], ["belgenin-tamami", /\b(tamami|tum belge|butun)/]];
+function planSec(metin) {
+  const planlar = dosyaListesi().filter(d => /^notlar\/paragraf-plani-.+\.md$/.test(d.yol)).sort((a, b) => b.zaman - a.zaman);
+  if (!planlar.length) return { hata: "Taslak için önce bir paragraf planı gerekiyor. **Dosyalar** sekmesinden **Plan çıkar** ile bölüm için plan alın; sonra \"planı metne dök\" yazın." };
+  const m = " " + sadeAd(metin).replace(/-/g, " ") + " ";
+  const ad = y => y.replace(/^notlar\/paragraf-plani-|\.md$/g, "");
+  const istenen = BOLUM_ANAHTAR.find(([, r]) => r.test(m));
+  const p = istenen ? planlar.find(d => ad(d.yol) === istenen[0]) : planlar[0];
+  if (!p) return { hata: `Bu bölüm için paragraf planı bulunamadı. Mevcut planlar: ${planlar.map(d => "`" + d.yol + "`").join(", ")}. Önce o bölüm için **Plan çıkar**, sonra "planı metne dök" yazın.` };
+  const slug = ad(p.yol);
+  return { yol: p.yol, slug, bolum: SENTEZ_BOLUMLERI.find(b => sadeAd(b) === slug) || slug };
+}
+async function taslakYaz(metin, planYolu) {
+  const kerem = EKIP.find(a => a.id === "literatur");
+  const plan = planYolu ? (/^notlar\/paragraf-plani-.+\.md$/.test(planYolu) && fs.existsSync(guvenliYol(planYolu))
+    ? planSec(planYolu.replace(/^notlar\/paragraf-plani-|\.md$/g, "").replace(/-/g, " ")) : { hata: "Paragraf planı bulunamadı: " + planYolu }) : planSec(metin);
+  if (plan.hata) return koordinatorYanit(plan.hata);
+  let dosyaAdi = `notlar/taslak-${plan.slug}.md`;
+  for (let i = 2; fs.existsSync(guvenliYol(dosyaAdi)); i++) dosyaAdi = `notlar/taslak-${plan.slug}-${i}.md`; // önceki taslaklar ezilmez
+  isAta("literatur", `Taslak: ${plan.bolum}`, true);
+  durum("koordinator", "toplanti", "Kerem'e taslak işi");
+  gunluk("koordinator", "literatur", `${plan.bolum}: ${plan.yol} planını taslak paragraflara dök`);
+  ilerleme(`Kerem planı taslağa döküyor (${plan.bolum})`, 20);
+  let planMetni = "";
+  try { planMetni = dosyaMetni(plan.yol); } catch (e) { return koordinatorYanit("⚠️ Plan okunamadı: " + e.message); }
+  const girdiler = [{ baslik: plan.yol + " (PARAGRAF PLANI: esas alınacak)", metin: planMetni, anahtar: plan.yol }]
+    .concat(sentezGirdileri().slice(0, 39));
+  const gorev = `PLANI TASLAĞA DÖKME GÖREVİ. Yazar açıkça istedi: "${kisalt(metin, 120)}". Bölüm: "${plan.bolum}". ${plan.yol} dosyasındaki paragraf planını talimatındaki kurallara göre taslak paragraflara dök; yalnızca plandaki maddelere ve yazarın kaynaklarına dayan. Taslağı bitir eylemiyle ${dosyaAdi} dosyasına not olarak kaydet (not_yol/not_icerik); raporunda (icerik) kısa özet ver.`;
+  let rapor;
+  try { rapor = await ajanCalistir(kerem, gorev, baglamOzeti(), 4, null, girdiler, dosyaAdi); }
+  catch (e) { rapor = "HATA: " + e.message; }
+  if (!fs.existsSync(guvenliYol(dosyaAdi)) && !rapor.startsWith("HATA")) notYaz(dosyaAdi, "Kerem (Literatür): plandan taslak", rapor);
+  gunluk("literatur", "koordinator", rapor);
+  isAta("literatur", ""); durum("literatur", "bos", ""); ilerleme("", 100);
+  koordinatorYanit(rapor.startsWith("HATA") ? "⚠️ Taslak yazılamadı: " + rapor.slice(6) :
+    `**${plan.bolum}** için Kerem'in ilk taslağı hazır: \`${dosyaAdi}\` (dayanak: \`${plan.yol}\`)\n\n${rapor}\n\n` +
+    `Bu bir ilk taslaktır: okuyup **kendi sözlerinizle** düzenleyin, **[YAZAR: …]** notlarını tamamlayın, "(doğrulanmalı)" künyeleri kontrol edin. Düzenlediğiniz metni **taslak** klasörüne koyduğunuzda Elif dil ve üslup, Murat bütünlük, Can atıf açısından inceleyebilir.`);
 }
 
 async function isBaslat(fn) {
@@ -984,6 +1039,23 @@ const sunucu = http.createServer(async (req, res) => {
       yay("sohbet", oturum.gecmis[oturum.gecmis.length - 1]);
       json(res, 200, { ok: true });
       isBaslat(() => sentezPlani(b));
+      return;
+    }
+    if (u.pathname === "/api/taslak" && req.method === "POST") { // planı taslağa dök (yazarın açık isteği)
+      const { plan, yazar_istegi } = JSON.parse((await govdeOku(req, 1e4)).toString("utf8") || "{}");
+      if (!AYAR.apiKey && !AYAR.mock) return json(res, 400, { hata: "EVREN API anahtarı girilmemiş. Kurulum ekranından kendi anahtarınızı girin." });
+      // Panel düğmesi yazarın kendi tıklamasıdır; Claude (MCP) ise yazarın açık sözünü aynen iletmek zorundadır
+      if (req.headers["x-kaynak"] === "claude" && !taslakIstegiMi(yazar_istegi))
+        return json(res, 400, { hata: "Taslak yalnızca yazar açıkça \"planı metne dök\" ya da \"taslağı yaz\" dediğinde yazılır. yazar_istegi alanına yazarın bu sözünü aynen yaz; yazar böyle demediyse taslak yazdırma, paragraf planını öner." });
+      if (plan && !/^notlar\/paragraf-plani-[^/]+\.md$/.test(plan)) return json(res, 400, { hata: "plan, notlar/paragraf-plani-<bölüm>.md biçiminde olmalı." });
+      if (plan && !fs.existsSync(guvenliYol(plan))) return json(res, 404, { hata: "Paragraf planı bulunamadı: " + plan + ". Önce Plan çıkar." });
+      if (mesgul) return json(res, 409, { hata: "Ekip şu an çalışıyor, bitince tekrar deneyin." });
+      const istek = req.headers["x-kaynak"] === "claude" ? String(yazar_istegi).trim()
+        : plan ? `✍️ \`${plan}\` planını metne dök.` : "✍️ Son paragraf planını metne dök.";
+      oturum.gecmis.push({ rol: "yazar", metin: istek, t: Date.now() }); kaydet();
+      yay("sohbet", oturum.gecmis[oturum.gecmis.length - 1]);
+      json(res, 200, { ok: true });
+      isBaslat(() => taslakYaz(istek, plan || null));
       return;
     }
     if (u.pathname === "/api/analiz" && req.method === "POST") {

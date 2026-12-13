@@ -27,6 +27,15 @@ function depoAdi() {
   return VARSAYILAN_DEPO;
 }
 
+// Yerel olarak değiştirilmiş uygulama dosyaları (config.json → "yerelKorunan"). ZIP güncellemesi bunların üzerine yazmaz, silmez;
+// GitHub'daki yeni hâli farklıysa calisma/.yedek-kod/github-<sha>/ altına karşılaştırma için kaydedilir.
+function yerelKorunan() {
+  try {
+    const c = JSON.parse(fs.readFileSync(path.join(KOK, "config.json"), "utf8").replace(/^\uFEFF/, ""));
+    return new Set((Array.isArray(c.yerelKorunan) ? c.yerelKorunan : []).map(x => guvenliGoreli(String(x).replace(/\\/g, "/"))).filter(x => x && x.startsWith("uygulama/")));
+  } catch { return new Set(); }
+}
+
 // ---------- git yolu ----------
 let gitYolu;
 function gitBul() {
@@ -128,16 +137,22 @@ async function zipGuncelle(son) {
   fs.rmSync(gecici, { recursive: true, force: true });
   for (const d of dosyalar) { const h = path.join(gecici, d.ic); fs.mkdirSync(path.dirname(h), { recursive: true }); fs.writeFileSync(h, d.veri); }
   const yeniSet = new Set(dosyalar.map(d => d.ic));
+  const yerel = yerelKorunan(), farkli = [];
   for (const d of dosyalar) {
     const hedef = path.join(KOK, d.ic);
     try { if (fs.readFileSync(hedef).equals(d.veri)) continue; } catch {}  // aynıysa dokunma (çalışan .bat dahil)
+    if (yerel.has(d.ic) && fs.existsSync(hedef)) { // yerel değişiklik korunur; GitHub'daki hâli yanına saklanır
+      const k = path.join(KOK, "calisma", ".yedek-kod", "github-" + son.kisa, d.ic);
+      fs.mkdirSync(path.dirname(k), { recursive: true }); fs.writeFileSync(k, d.veri); farkli.push(d.ic); continue;
+    }
     fs.mkdirSync(path.dirname(hedef), { recursive: true });
     fs.copyFileSync(path.join(gecici, d.ic), hedef);
   }
   // Yeni sürümde artık olmayan eski uygulama dosyalarını kaldır (yalnızca uygulama/ içinde)
-  for (const g of uygulamaDosyalari()) if (!yeniSet.has(g) && !g.endsWith("/.surum.json")) fs.rmSync(path.join(KOK, g), { force: true });
+  for (const g of uygulamaDosyalari()) if (!yeniSet.has(g) && !yerel.has(g) && !g.endsWith("/.surum.json")) fs.rmSync(path.join(KOK, g), { force: true });
   fs.rmSync(gecici, { recursive: true, force: true });
-  fs.writeFileSync(SURUM_DOSYASI, JSON.stringify({ sha: son.sha, kisa: son.kisa, mesaj: son.mesaj, tarih: son.tarih, kurulma: Date.now() }));
+  fs.writeFileSync(SURUM_DOSYASI, JSON.stringify({ sha: son.sha, kisa: son.kisa, mesaj: son.mesaj, tarih: son.tarih, kurulma: Date.now(), yerelKorunan: farkli }));
+  return farkli;
 }
 
 // Eski düzenden (her şey kök klasördeyken) kalan uygulama dosyalarını kaldırır.
@@ -199,8 +214,9 @@ async function cek() {
   try {
     const son = await githubSon(), y = yerelSurum();
     if (y && y.sha === son.sha) return { ok: true, mesaj: "Güncel (" + son.kisa + ")." };
-    await zipGuncelle(son);
-    return { ok: true, degisti: true, mesaj: "Güncellendi: " + son.kisa + " — " + son.mesaj };
+    const farkli = await zipGuncelle(son);
+    return { ok: true, degisti: true, mesaj: "Güncellendi: " + son.kisa + " — " + son.mesaj +
+      (farkli.length ? ". Yerel değişiklik korundu (GitHub'da yeni hâli var, calisma/.yedek-kod/github-" + son.kisa + "/ altında): " + farkli.join(", ") : "") };
   } catch (e) { return { ok: false, mesaj: "Güncelleme yapılamadı: " + agHatasi(e) }; }
 }
 const agHatasi = e => /fetch failed|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|timeout|aborted/i.test(String(e && (e.message + (e.cause ? " " + e.cause.code : ""))))
