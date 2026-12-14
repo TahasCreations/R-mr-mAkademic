@@ -267,14 +267,26 @@ async function evrenGorselOku(dataUrl, sayfaNo, toplam) {
     { role: "user", content: [{ type: "text", text: `Sayfa ${sayfaNo}/${toplam} metnini eksiksiz çıkar:` }, { type: "image_url", image_url: { url: dataUrl } }] }
   ], { tur: "pdf_gorsel", sayfaNo });
 }
+const aktifPdfIsleri = new Map();
 async function pdfHazirlaGoreli(goreli, opts = {}) {
   const p = guvenliYol(goreli);
   if (path.extname(p).toLowerCase() !== ".pdf") return null;
+  const aktif = aktifPdfIsleri.get(goreli);
+  const ozelMotor = opts.motor && opts.motor !== "otomatik";
+  if (aktif) {
+    if (!opts.zorla && !ozelMotor) return aktif.promise;
+    await aktif.promise.catch(() => {});
+    const tekrar = aktifPdfIsleri.get(goreli);
+    if (tekrar) await tekrar.promise.catch(() => {});
+  }
   const gorselFn = (AYAR.apiKey || AYAR.mock) ? evrenGorselOku : null;
-  const r = await PDF.pdfHazirla(p, AYAR.calisma, Object.assign({ llmGorselFn: gorselFn }, opts));
-  for (const k of paragrafOnbellek.keys()) if (k.startsWith(p + "@")) paragrafOnbellek.delete(k);
-  for (const k of bolumOnbellek.keys()) if (k.startsWith(goreli + "@")) bolumOnbellek.delete(k);
-  return r;
+  const is = PDF.pdfHazirla(p, AYAR.calisma, Object.assign({ llmGorselFn: gorselFn }, opts)).then(r => {
+    for (const k of paragrafOnbellek.keys()) if (k.startsWith(p + "@")) paragrafOnbellek.delete(k);
+    for (const k of bolumOnbellek.keys()) if (k.startsWith(goreli + "@")) bolumOnbellek.delete(k);
+    return r;
+  }).finally(() => { if (aktifPdfIsleri.get(goreli)?.promise === is) aktifPdfIsleri.delete(goreli); });
+  aktifPdfIsleri.set(goreli, { promise: is });
+  return is;
 }
 
 // Tezi okunabilir bölümlere ayırır (çok kısa bölümleri birleştirir, çok uzunları parçalar)
@@ -1482,7 +1494,11 @@ const sunucu = http.createServer(async (req, res) => {
     }
     if (u.pathname === "/api/analiz" && req.method === "POST") {
       const { yol } = JSON.parse((await govdeOku(req, 1e5)).toString("utf8") || "{}");
-      try { bolumle(yol); } catch (e) { return json(res, 400, { hata: e.message }); }
+      try {
+        const p = guvenliYol(yol);
+        if (!fs.existsSync(p)) return json(res, 404, { hata: "Dosya bulunamadı: " + yol });
+        if (!/\.pdf$/i.test(yol || "")) bolumle(yol);
+      } catch (e) { return json(res, 400, { hata: e.message }); }
       if (mesgul) return json(res, 409, { hata: "Ekip şu an çalışıyor, bitince tekrar deneyin." });
       oturum.gecmis.push({ rol: "yazar", metin: `📘 **${yol}** tezini analiz edip geliştirme planı çıkarmanızı istiyorum.`, t: Date.now() }); kaydet();
       yay("sohbet", oturum.gecmis[oturum.gecmis.length - 1]);
@@ -1578,7 +1594,7 @@ const sunucu = http.createServer(async (req, res) => {
       const hedef = ["taslak", "notlarim"].includes(u.searchParams.get("klasor")) ? u.searchParams.get("klasor") : "kaynaklar";
       const ad = path.basename(u.searchParams.get("ad") || "dosya.txt");
       const goreli = hedef + "/" + ad;
-      const veri = await govdeOku(req), hedefYol = guvenliYol(goreli);
+      const veri = await govdeOku(req, 100e6), hedefYol = guvenliYol(goreli);
       if (fs.existsSync(hedefYol)) { // eski sürümü yedekle
         const dmg = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
         const ext = path.extname(ad), yedek = guvenliYol(`${hedef}/eski-surumler/${path.basename(ad, ext)}_${dmg}${ext}`);
@@ -1591,15 +1607,26 @@ const sunucu = http.createServer(async (req, res) => {
       if (/\.pdf$/i.test(ad)) {
         try {
           const info = PDF.pdfMetinCikar(veri);
-          pdfBilgi = { sayfaSayisi: info.sayfaSayisi, taranmis: info.taranmisMi };
+          pdfBilgi = { sayfaSayisi: info.sayfaSayisi, taranmis: info.taranmisMi, sifreli: !!info.sifreliMi };
           if (!info.taranmisMi) await pdfHazirlaGoreli(goreli, { motor: "salt-metin" });
           else {
-            gunluk("yazar", null, `📄 ${ad} taranmış PDF olarak algılandı (${info.sayfaSayisi} sayfa); OCR başlatılıyor…`);
+            gunluk("yazar", null, `📄 ${ad} taranmış/şifreli PDF olarak algılandı (${info.sayfaSayisi} sayfa); OCR başlatılıyor…`);
+            pdfHazirlaGoreli(goreli, { motor: "otomatik", onIlerleme: (m, y) => ilerleme(m, y) })
+              .then(r => { ilerleme("", 100); gunluk("yazar", null, `📄 ${ad} tarandı (${r.yontem}, ${r.sayfaSayisi} sayfa${r.ocrGerekli ? " · OCR yetersiz" : ""})`); })
+              .catch(e => { ilerleme("", 100); gunluk("yazar", null, `⚠️ PDF okuma hatası (${ad}): ${e.message}`); });
+          }
+        } catch (e) {
+          if (/Geçersiz veya bozuk PDF/.test(e.message)) {
+            pdfBilgi = { sayfaSayisi: 0, taranmis: false, gecersiz: true, hata: e.message };
+            gunluk("yazar", null, `⚠️ ${ad}: ${e.message}`);
+          } else {
+            pdfBilgi = { sayfaSayisi: 0, taranmis: true, hata: e.message };
+            gunluk("yazar", null, `📄 ${ad} doğrudan çözülemedi; OCR/görsel tarama deneniyor…`);
             pdfHazirlaGoreli(goreli, { motor: "otomatik", onIlerleme: (m, y) => ilerleme(m, y) })
               .then(r => { ilerleme("", 100); gunluk("yazar", null, `📄 ${ad} tarandı (${r.yontem}, ${r.sayfaSayisi} sayfa)`); })
-              .catch(() => { ilerleme("", 100); });
+              .catch(err => { ilerleme("", 100); gunluk("yazar", null, `⚠️ PDF okuma hatası (${ad}): ${err.message}`); });
           }
-        } catch {}
+        }
       }
       return json(res, 200, { ok: true, yol: goreli, pdf: pdfBilgi });
     }
@@ -1648,6 +1675,7 @@ function yarimKalanlariSurdur() {
   if (yarim.length) console.log(`  ${yarim.length} yarım kalan görev kaldığı yerden sürdürülüyor.`);
   for (const g of yarim) { try { gorevBaslat(g.ajan, g.gorev, g.baglam, g.kimden || "claude", g.ozet, g); } catch (e) { console.log("  Görev sürdürülemedi: " + e.message); } }
 }
+sunucu.requestTimeout = 0;
 sunucu.listen(AYAR.port, "127.0.0.1", () => {
   const adres = `http://localhost:${AYAR.port}`;
   setTimeout(yarimKalanlariSurdur, 1500);

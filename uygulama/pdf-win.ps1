@@ -46,8 +46,23 @@ $null = [Windows.Data.Pdf.PdfDocument, Windows.Data.Pdf, ContentType=WindowsRunt
 $null = [Windows.Data.Pdf.PdfPageRenderOptions, Windows.Data.Pdf, ContentType=WindowsRuntime]
 $null = [Windows.Storage.Streams.InMemoryRandomAccessStream, Windows.Storage.Streams, ContentType=WindowsRuntime]
 $null = [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics.Imaging, ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapEncoder, Windows.Graphics.Imaging, ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.BitmapPixelFormat, Windows.Graphics.Imaging, ContentType=WindowsRuntime]
+$null = [Windows.Graphics.Imaging.SoftwareBitmap, Windows.Graphics.Imaging, ContentType=WindowsRuntime]
 $null = [Windows.Globalization.Language, Windows.Globalization, ContentType=WindowsRuntime]
 $null = [Windows.Media.Ocr.OcrEngine, Windows.Media.Ocr, ContentType=WindowsRuntime]
+
+function SetRenderSize($page, $opts, $maxW) {
+  $sz = $page.Size
+  $w = [int]$maxW
+  $h = if ($sz.Width -gt 0) { [int][Math]::Round($w * ($sz.Height / $sz.Width)) } else { $w }
+  if ($h -gt 2400 -and $sz.Height -gt 0) {
+    $opts.DestinationHeight = [uint32]2400
+    $opts.DestinationWidth = [uint32][Math]::Max(1, [Math]::Round(2400 * ($sz.Width / $sz.Height)))
+  } else {
+    $opts.DestinationWidth = [uint32]$w
+  }
+}
 
 try {
   $fullPath = [System.IO.Path]::GetFullPath($PdfPath)
@@ -70,12 +85,13 @@ try {
     $files = @()
     for ($p = $s; $p -le $e; $p++) {
       $page = $pdf.GetPage([uint32]($p - 1))
-      $name = ("page-{0:D4}.png" -f $p)
+      $name = ("page-{0:D4}.jpg" -f $p)
       $outFile = AwaitOp ($outFolder.CreateFileAsync($name, [Windows.Storage.CreationCollisionOption]::ReplaceExisting)) ([Windows.Storage.StorageFile])
       $stream = AwaitOp ($outFile.OpenAsync([Windows.Storage.FileAccessMode]::ReadWrite)) ([Windows.Storage.Streams.IRandomAccessStream])
       try {
         $opts = New-Object Windows.Data.Pdf.PdfPageRenderOptions
-        $opts.DestinationWidth = [uint32]$Width
+        SetRenderSize $page $opts $Width
+        try { $opts.BitmapEncoderId = [Windows.Graphics.Imaging.BitmapEncoder]::JpegEncoderId } catch {}
         AwaitAct ($page.RenderToStreamAsync($stream, $opts))
       } finally {
         $stream.Dispose()
@@ -114,18 +130,27 @@ try {
   for ($p = $s; $p -le $e; $p++) {
     $page = $pdf.GetPage([uint32]($p - 1))
     $ras = New-Object Windows.Storage.Streams.InMemoryRandomAccessStream
+    $bmp = $null
+    $ocrBmp = $null
     try {
       $opts = New-Object Windows.Data.Pdf.PdfPageRenderOptions
-      $opts.DestinationWidth = [uint32]$Width
+      SetRenderSize $page $opts $Width
       AwaitAct ($page.RenderToStreamAsync($ras, $opts))
       $ras.Seek(0)
       $dec = AwaitOp ([Windows.Graphics.Imaging.BitmapDecoder]::CreateAsync($ras)) ([Windows.Graphics.Imaging.BitmapDecoder])
       $bmp = AwaitOp ($dec.GetSoftwareBitmapAsync()) ([Windows.Graphics.Imaging.SoftwareBitmap])
-      $res = AwaitOp ($ocr.RecognizeAsync($bmp)) ([Windows.Media.Ocr.OcrResult])
+      if ($bmp.BitmapPixelFormat -ne [Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8) {
+        $ocrBmp = [Windows.Graphics.Imaging.SoftwareBitmap]::Convert($bmp, [Windows.Graphics.Imaging.BitmapPixelFormat]::Bgra8)
+      } else {
+        $ocrBmp = $bmp
+      }
+      $res = AwaitOp ($ocr.RecognizeAsync($ocrBmp)) ([Windows.Media.Ocr.OcrResult])
       $lines = @()
       foreach ($ln in $res.Lines) { $lines += $ln.Text }
       $pages += @{ page = $p; text = ($lines -join "`n") }
     } finally {
+      if ($ocrBmp -and ($ocrBmp -ne $bmp)) { $ocrBmp.Dispose() }
+      if ($bmp) { $bmp.Dispose() }
       $ras.Dispose()
       $page.Dispose()
     }
@@ -133,6 +158,8 @@ try {
 
   @{ ok = $true; pageCount = $total; lang = $ocr.RecognizerLanguage.LanguageTag; pages = $pages } | ConvertTo-Json -Compress -Depth 4
 } catch {
-  @{ ok = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress
+  $err = $_.Exception
+  while ($err.InnerException) { $err = $err.InnerException }
+  @{ ok = $false; error = $err.Message } | ConvertTo-Json -Compress
   exit 1
 }

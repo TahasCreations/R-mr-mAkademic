@@ -29,8 +29,16 @@ const GLIF_ADLARI = {
   germandbls: "ß", Euro: "€", copyright: "©", registered: "®", trademark: "™", degree: "°", section: "§"
 };
 
+const MACROMAN_80_FF = (
+  "ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ÆØ∞±≤≥¥µ∂∑∏π∫ªºΩæø" +
+  "¿¡¬√ƒ≈∆«»…\u00A0ÀÃÕŒœ–—“”‘’÷◊ÿŸ⁄€‹›\uFB01\uFB02‡·‚„‰ÂÊÁËÈÍÎÏÌÓÔ\uF8FFÒÚÛÙıˆ˜¯˘˙˚¸˝˛ˇ"
+);
 function winAnsiChar(b) {
   if (b >= 0x80 && b <= 0x9F && WINANSI_80_9F[b]) return WINANSI_80_9F[b];
+  return String.fromCharCode(b);
+}
+function macRomanChar(b) {
+  if (b >= 0x80 && b <= 0xFF) return MACROMAN_80_FF[b - 0x80] || String.fromCharCode(b);
   return String.fromCharCode(b);
 }
 function utf16beDecode(bytes) {
@@ -90,7 +98,8 @@ function readLitString(s, i) {
   }
   return [Buffer.from(bytes), i];
 }
-function readVal(s, i) {
+function readVal(s, i, depth = 0) {
+  if (depth > 28) return [null, s.length];
   i = skipWS(s, i);
   if (i >= s.length) return [null, i];
   const ch = s[i];
@@ -101,9 +110,16 @@ function readVal(s, i) {
       i = skipWS(s, i);
       if (s[i] === ">" && s[i + 1] === ">") { i += 2; break; }
       if (s[i] !== "/") { i++; continue; }
-      const [key, next] = readVal(s, i);
-      const [val, next2] = readVal(s, next);
+      const [key, next] = readVal(s, i, depth + 1);
+      const nextWs = skipWS(s, next);
+      if (s[nextWs] === ">" && s[nextWs + 1] === ">") {
+        if (typeof key === "string") obj[key] = null;
+        i = nextWs + 2;
+        break;
+      }
+      const [val, next2] = readVal(s, next, depth + 1);
       if (typeof key === "string") obj[key] = val;
+      if (next2 <= i) { i++; continue; }
       i = next2;
     }
     return [obj, i];
@@ -123,8 +139,9 @@ function readVal(s, i) {
     while (i < s.length) {
       i = skipWS(s, i);
       if (s[i] === "]") { i++; break; }
-      const [v, next] = readVal(s, i);
+      const [v, next] = readVal(s, i, depth + 1);
       arr.push(v);
+      if (next <= i) { i++; continue; }
       i = next;
     }
     return [arr, i];
@@ -160,10 +177,15 @@ function readVal(s, i) {
 
 // ---------- Akış çözme (Flate + PNG/TIFF predictor + ASCII85/Hex) ----------
 function pngUnfilter(raw, cols, colors = 1, bpc = 8) {
+  cols = Math.max(1, Math.min(20000, Number(cols) || 1));
+  colors = Math.max(1, Math.min(8, Number(colors) || 1));
+  bpc = Math.max(1, Math.min(16, Number(bpc) || 8));
   const bpp = Math.max(1, Math.ceil((colors * bpc) / 8));
   const rowBytes = Math.ceil((cols * colors * bpc) / 8);
   const stride = rowBytes + 1;
+  if (stride <= 1 || !Number.isFinite(stride)) return raw;
   const rows = Math.floor(raw.length / stride);
+  if (!Number.isFinite(rows) || rows <= 0 || rows * rowBytes > 50e6) return raw;
   const out = Buffer.alloc(rows * rowBytes);
   const paeth = (a, b, c) => {
     const p = a + b - c;
@@ -230,19 +252,23 @@ function decodeStreamData(raw, dict, resolver) {
     const f = filters[idx];
     let p = parmArr[idx];
     if (p && p.ref) p = resolver(p);
-    if (f === "/FlateDecode" || f === "/Fl") {
-      const inf = inflateSafe(data);
-      if (!inf) return null;
-      data = inf;
-      if (p && typeof p === "object" && p["/Predictor"] >= 10) {
-        data = pngUnfilter(data, p["/Columns"] || 1, p["/Colors"] || 1, p["/BitsPerComponent"] || 8);
+    try {
+      if (f === "/FlateDecode" || f === "/Fl") {
+        const inf = inflateSafe(data);
+        if (!inf) return null;
+        data = inf;
+        if (p && typeof p === "object" && p["/Predictor"] >= 10) {
+          data = pngUnfilter(data, p["/Columns"] || 1, p["/Colors"] || 1, p["/BitsPerComponent"] || 8);
+        }
+      } else if (f === "/ASCII85Decode" || f === "/A85") {
+        data = decodeAscii85(data);
+      } else if (f === "/ASCIIHexDecode" || f === "/AHx") {
+        data = decodeAsciiHex(data);
+      } else {
+        return null; // DCTDecode / JPXDecode / LZWDecode vb. metin akışı değil
       }
-    } else if (f === "/ASCII85Decode" || f === "/A85") {
-      data = decodeAscii85(data);
-    } else if (f === "/ASCIIHexDecode" || f === "/AHx") {
-      data = decodeAsciiHex(data);
-    } else {
-      return null; // DCTDecode / JPXDecode / LZWDecode vb. metin akışı değil
+    } catch {
+      return null;
     }
   }
   return data;
@@ -252,7 +278,7 @@ function decodeStreamData(raw, dict, resolver) {
 function parsePdfObjects(buf) {
   const s = buf.toString("latin1");
   const objs = new Map();
-  const objRe = /(?:^|[\r\n])\s*(\d+)\s+(\d+)\s+obj\b/g;
+  const objRe = /(?:^|[\r\n]|(?<=endobj))\s*(\d+)\s+(\d+)\s+obj(?=\s|<|\[|\/|$)/g;
   let m;
   while ((m = objRe.exec(s)) !== null) {
     const num = Number(m[1]);
@@ -314,58 +340,60 @@ function parsePdfObjects(buf) {
     }
   }
 
-  // Root / Catalog bul
-  let rootRef = null;
+  // Root / Catalog ve şifreleme bilgisi bul
+  let rootRef = null, sifreliMi = false;
+  if (/\/Encrypt\s+\d+\s+\d+\s+R|\/Encrypt\s*<</.test(s.slice(-65536))) sifreliMi = true;
   const trRe = /trailer\s*<<[\s\S]*?\/Root\s+(\d+)\s+\d+\s+R/g;
   while ((m = trRe.exec(s)) !== null) rootRef = { ref: Number(m[1]) };
   if (!rootRef) {
     for (const [num, o] of objs) {
+      if (o.val && typeof o.val === "object" && o.val["/Encrypt"]) sifreliMi = true;
       if (o.val && typeof o.val === "object" && o.val["/Root"] && o.val["/Root"].ref) rootRef = o.val["/Root"];
-      else if (o.val && typeof o.val === "object" && o.val["/Type"] === "/Catalog") { rootRef = { ref: num }; break; }
+      else if (o.val && typeof o.val === "object" && o.val["/Type"] === "/Catalog") { rootRef = { ref: num }; }
     }
   }
-  return { objs, resolve, getStream, rootRef };
+  return { objs, resolve, getStream, rootRef, sifreliMi };
 }
 
 // ---------- Font ToUnicode CMap & Encoding ----------
 function parseToUnicode(cmapStr) {
   const map = new Map();
-  let codeBytes = 1;
-  const cs = cmapStr.match(/begincodespacerange([\s\S]*?)endcodespacerange/);
-  if (cs) {
-    const hm = cs[1].match(/<([0-9A-Fa-f]+)>/);
-    if (hm) codeBytes = Math.max(1, Math.round(hm[1].length / 2));
+  let codeBytes = 1, minKeyBytes = 99, maxKeyBytes = 0;
+  const csRe = /begincodespacerange([\s\S]*?)endcodespacerange/g;
+  let cm;
+  while ((cm = csRe.exec(cmapStr)) !== null) {
+    const hm = cm[1].match(/<([0-9A-Fa-f]+)>/);
+    if (hm) codeBytes = Math.max(codeBytes, Math.max(1, Math.round(hm[1].length / 2)));
   }
+  const notKeyLen = hex => {
+    const nb = Math.max(1, Math.round(hex.length / 2));
+    if (nb < minKeyBytes) minKeyBytes = nb;
+    if (nb > maxKeyBytes) maxKeyBytes = nb;
+  };
   const bfcharRe = /beginbfchar([\s\S]*?)endbfchar/g;
   let m;
   while ((m = bfcharRe.exec(cmapStr)) !== null) {
     const pairRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
     let p;
     while ((p = pairRe.exec(m[1])) !== null) {
-      const key = parseInt(p[1], 16);
-      codeBytes = Math.max(codeBytes, Math.round(p[1].length / 2));
-      map.set(key, utf16beDecode(hexToBytes(p[2])));
+      notKeyLen(p[1]);
+      map.set(parseInt(p[1], 16), utf16beDecode(hexToBytes(p[2])));
     }
   }
   const bfrangeRe = /beginbfrange([\s\S]*?)endbfrange/g;
   while ((m = bfrangeRe.exec(cmapStr)) !== null) {
-    const lines = m[1].split(/\r?\n/);
-    for (const ln of lines) {
-      const arrM = ln.match(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([\s\S]*)\]/);
-      if (arrM) {
-        const s0 = parseInt(arrM[1], 16), s1 = parseInt(arrM[2], 16);
-        codeBytes = Math.max(codeBytes, Math.round(arrM[1].length / 2));
-        const targets = [...arrM[3].matchAll(/<([0-9A-Fa-f]+)>/g)];
+    const rngRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(?:\[([\s\S]*?)\]|<([0-9A-Fa-f]+)>)/g;
+    let rm;
+    while ((rm = rngRe.exec(m[1])) !== null) {
+      notKeyLen(rm[1]);
+      const s0 = parseInt(rm[1], 16), s1 = parseInt(rm[2], 16);
+      if (rm[3] !== undefined) {
+        const targets = [...rm[3].matchAll(/<([0-9A-Fa-f]+)>/g)];
         for (let k = s0; k <= s1 && k - s0 < targets.length; k++) {
           map.set(k, utf16beDecode(hexToBytes(targets[k - s0][1])));
         }
-        continue;
-      }
-      const rngM = ln.match(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/);
-      if (rngM) {
-        const s0 = parseInt(rngM[1], 16), s1 = parseInt(rngM[2], 16);
-        codeBytes = Math.max(codeBytes, Math.round(rngM[1].length / 2));
-        const dBytes = hexToBytes(rngM[3]);
+      } else if (rm[4] !== undefined && s1 - s0 <= 65536) {
+        const dBytes = hexToBytes(rm[4]);
         const dStart = dBytes.length >= 2 ? ((dBytes[dBytes.length - 2] << 8) | dBytes[dBytes.length - 1]) : dBytes[0];
         const prefix = dBytes.length > 2 ? utf16beDecode(dBytes.subarray(0, dBytes.length - 2)) : "";
         for (let k = s0; k <= s1; k++) {
@@ -374,7 +402,7 @@ function parseToUnicode(cmapStr) {
       }
     }
   }
-  return { map, codeBytes };
+  return { map, codeBytes, minKeyBytes: maxKeyBytes ? minKeyBytes : codeBytes, maxKeyBytes: maxKeyBytes || codeBytes };
 }
 
 function buildFontDecoder(fontRef, ctx, cache) {
@@ -390,6 +418,8 @@ function buildFontDecoder(fontRef, ctx, cache) {
   }
   const diffMap = new Map();
   let enc = ctx.resolve(f["/Encoding"]);
+  const macRoman = f["/Encoding"] === "/MacRomanEncoding" || (enc && typeof enc === "object" && enc["/BaseEncoding"] === "/MacRomanEncoding");
+  const baseChar = macRoman ? macRomanChar : winAnsiChar;
   if (enc && typeof enc === "object" && Array.isArray(enc["/Differences"])) {
     let code = 0;
     for (const item of enc["/Differences"]) {
@@ -404,10 +434,12 @@ function buildFontDecoder(fontRef, ctx, cache) {
     }
   }
   const identity2 = typeof f["/Encoding"] === "string" && /Identity-H|Identity-V/i.test(f["/Encoding"]);
+  const descFonts = ctx.resolve(f["/DescendantFonts"]);
+  const isType0 = f["/Subtype"] === "/Type0" || Array.isArray(descFonts) || identity2;
   const widthMap = new Map();
   let defaultW = 550, hasWidths = false;
-  if (Array.isArray(f["/DescendantFonts"]) && f["/DescendantFonts"].length) {
-    const cidFont = ctx.resolve(f["/DescendantFonts"][0]);
+  if (Array.isArray(descFonts) && descFonts.length) {
+    const cidFont = ctx.resolve(descFonts[0]);
     if (cidFont && typeof cidFont === "object") {
       if (typeof cidFont["/DW"] === "number" && cidFont["/DW"] > 0) defaultW = cidFont["/DW"];
       const wArr = ctx.resolve(cidFont["/W"]);
@@ -435,23 +467,25 @@ function buildFontDecoder(fontRef, ctx, cache) {
     }
   }
 
+  // Basit yazı tipleri (Type1/TrueType/Type3) ToUnicode <0000><FFFF> yazsa bile her zaman 1 baytlıktır
+  const codeStep = isType0 ? ((cmap && cmap.maxKeyBytes === 1 && !identity2 && cmap.codeBytes <= 1) ? 1 : 2) : 1;
+
   const decode = buf => {
     if (!buf || !buf.length) return "";
     if (cmap && cmap.map.size > 0) {
-      const step = cmap.codeBytes >= 2 || identity2 ? 2 : 1;
       let out = "";
       for (let i = 0; i < buf.length; ) {
         let code = buf[i];
-        if (step === 2 && i + 1 < buf.length) { code = (buf[i] << 8) | buf[i + 1]; i += 2; }
+        if (codeStep === 2 && i + 1 < buf.length) { code = (buf[i] << 8) | buf[i + 1]; i += 2; }
         else i += 1;
         if (cmap.map.has(code)) out += cmap.map.get(code);
         else if (diffMap.has(code)) out += diffMap.get(code);
-        else if (step === 1) out += winAnsiChar(code);
+        else if (codeStep === 1) out += baseChar(code);
         else if (code >= 32 && code < 0xFFFE) out += String.fromCharCode(code);
       }
       return out;
     }
-    if (identity2 && buf.length >= 2) {
+    if (codeStep === 2 && buf.length >= 2) {
       let out = "";
       for (let i = 0; i + 1 < buf.length; i += 2) {
         const c = (buf[i] << 8) | buf[i + 1];
@@ -462,17 +496,16 @@ function buildFontDecoder(fontRef, ctx, cache) {
     let out = "";
     for (let i = 0; i < buf.length; i++) {
       const b = buf[i];
-      out += diffMap.has(b) ? diffMap.get(b) : winAnsiChar(b);
+      out += diffMap.has(b) ? diffMap.get(b) : baseChar(b);
     }
     return out;
   };
   decode.advance = buf => {
     if (!buf || !buf.length) return 0;
-    const step = ((cmap && cmap.codeBytes >= 2) || identity2) ? 2 : 1;
     let total = 0;
     for (let i = 0; i < buf.length; ) {
       let code = buf[i];
-      if (step === 2 && i + 1 < buf.length) { code = (buf[i] << 8) | buf[i + 1]; i += 2; }
+      if (codeStep === 2 && i + 1 < buf.length) { code = (buf[i] << 8) | buf[i + 1]; i += 2; }
       else i += 1;
       if (hasWidths) total += (widthMap.has(code) ? widthMap.get(code) : defaultW);
       else total += defaultW;
@@ -489,7 +522,7 @@ function extractTextFromContent(contentStr, resources, ctx, fontCache, formDepth
   const xobjs = (resources && ctx.resolve(resources["/XObject"])) || {};
   const defaultDec = buf => [...buf].map(winAnsiChar).join("");
   defaultDec.advance = buf => (buf ? buf.length * 0.55 : 0);
-  let curDec = defaultDec, fontSize = 12;
+  let curDec = defaultDec, fontSize = 12, hScale = 1;
   let inBT = false, line = "", lines = [];
   let lineStartX = 0, penX = 0, lastY = null;
   const stack = [];
@@ -498,7 +531,7 @@ function extractTextFromContent(contentStr, resources, ctx, fontCache, formDepth
     const raw = (tok && tok.lit) || (tok && tok.hex) || null;
     if (!raw) return;
     line += curDec(raw);
-    penX += (curDec.advance ? curDec.advance(raw) : raw.length * 0.55) * fontSize;
+    penX += (curDec.advance ? curDec.advance(raw) : raw.length * 0.55) * fontSize * hScale;
   };
 
   let i = 0;
@@ -521,7 +554,7 @@ function extractTextFromContent(contentStr, resources, ctx, fontCache, formDepth
     if (/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(tok)) { stack.push(Number(tok)); if (stack.length > 32) stack.shift(); continue; }
 
     // PDF operatörleri
-    if (tok === "BT") { inBT = true; lineStartX = 0; penX = 0; lastY = null; stack.length = 0; }
+    if (tok === "BT") { inBT = true; lineStartX = 0; penX = 0; lastY = null; hScale = 1; stack.length = 0; }
     else if (tok === "ET") { flushLine(); inBT = false; stack.length = 0; }
     else if (tok === "Tf") {
       const fsVal = Math.abs(Number(stack[stack.length - 1] || 0));
@@ -532,11 +565,15 @@ function extractTextFromContent(contentStr, resources, ctx, fontCache, formDepth
     } else if (tok === "Td" || tok === "TD") {
       const dy = Number(stack[stack.length - 1] || 0);
       const dx = Number(stack[stack.length - 2] || 0);
-      if (Math.abs(dy) > Math.max(2, fontSize * 0.25)) {
+      if (lastY === null) {
+        lineStartX += dx;
+        penX = lineStartX;
+        lastY = dy;
+      } else if (Math.abs(dy) > Math.max(2, fontSize * 0.25)) {
         flushLine();
         lineStartX += dx;
         penX = lineStartX;
-        if (lastY !== null) lastY += dy;
+        lastY += dy;
       } else {
         lineStartX += dx;
         if (line && !line.endsWith(" ") && (lineStartX - penX) > fontSize * 0.16) line += " ";
@@ -546,6 +583,8 @@ function extractTextFromContent(contentStr, resources, ctx, fontCache, formDepth
     } else if (tok === "Tm") {
       const y = Number(stack[stack.length - 1] || 0);
       const x = Number(stack[stack.length - 2] || 0);
+      const a = Number(stack[stack.length - 6] ?? 1), b = Number(stack[stack.length - 5] || 0);
+      hScale = (b === 0 && a > 0.2 && a < 5) ? a : 1;
       if (lastY !== null && Math.abs(y - lastY) > Math.max(2, fontSize * 0.25)) {
         flushLine();
       } else if (line && !line.endsWith(" ") && (x - penX) > fontSize * 0.16) {
@@ -561,10 +600,19 @@ function extractTextFromContent(contentStr, resources, ctx, fontCache, formDepth
       if (Array.isArray(arr)) {
         for (const item of arr) {
           if (typeof item === "number") {
-            penX -= (item / 1000) * fontSize;
+            penX -= (item / 1000) * fontSize * hScale;
             if (item < -160 && line && !line.endsWith(" ")) line += " ";
           } else addStr(item);
         }
+      }
+      stack.length = 0;
+    } else if (tok === "BI") {
+      // Satır içi görüntü (BI ... ID <binary> EI): ham ikili baytların parantez/ayrıştırıcıyı bozmasını engelle
+      const idM = /\bID\s/.exec(contentStr.slice(i));
+      if (idM) {
+        let pos = i + idM.index + idM[0].length;
+        const eiM = /[\s\r\n]EI(?=\s|$)/.exec(contentStr.slice(pos));
+        i = eiM ? pos + eiM.index + eiM[0].length : contentStr.length;
       }
       stack.length = 0;
     } else if (tok === "Do" && formDepth < 3) {
@@ -587,12 +635,17 @@ function extractTextFromContent(contentStr, resources, ctx, fontCache, formDepth
 }
 
 // ---------- Sayfa ağacı & görsel çıkarma ----------
-function collectPages(nodeRef, inheritedRes, ctx, out) {
+function collectPages(nodeRef, inheritedRes, ctx, out, seen = new Set()) {
+  if (nodeRef && nodeRef.ref) {
+    if (seen.has(nodeRef.ref)) return;
+    seen.add(nodeRef.ref);
+  }
   const node = ctx.resolve(nodeRef);
   if (!node || typeof node !== "object") return;
   const res = ctx.resolve(node["/Resources"]) || inheritedRes || {};
-  if (node["/Type"] === "/Pages" && Array.isArray(node["/Kids"])) {
-    for (const k of node["/Kids"]) collectPages(k, res, ctx, out);
+  const kids = ctx.resolve(node["/Kids"]);
+  if (node["/Type"] === "/Pages" && Array.isArray(kids)) {
+    for (const k of kids) collectPages(k, res, ctx, out, seen);
   } else if (node["/Type"] === "/Page" || node["/Contents"]) {
     out.push({ page: node, res });
   }
@@ -656,6 +709,12 @@ function extractPageImages(res, ctx) {
 
 // ---------- Saf Node PDF metin çıkarıcı ----------
 function pdfMetinCikar(buf) {
+  if (!buf || !buf.subarray(0, 1024).toString("latin1").includes("%PDF-")) {
+    throw new Error("Geçersiz veya bozuk PDF dosyası (%PDF- başlığı bulunamadı).");
+  }
+  if (buf.subarray(0, 64).includes(Buffer.from([0xEF, 0xBF, 0xBD, 0xEF, 0xBF, 0xBD]))) {
+    throw new Error("Geçersiz veya bozuk PDF dosyası (ikili veri UTF-8 metin olarak bozulmuş; özgün PDF dosyasını kullanın).");
+  }
   const ctx = parsePdfObjects(buf);
   const catalog = ctx.resolve(ctx.rootRef);
   const pages = [];
@@ -670,17 +729,21 @@ function pdfMetinCikar(buf) {
   const sayfalar = [];
   for (let idx = 0; idx < pages.length; idx++) {
     const { page, res } = pages[idx];
-    const cRefs = Array.isArray(page["/Contents"]) ? page["/Contents"] : (page["/Contents"] ? [page["/Contents"]] : []);
+    const rawContents = page["/Contents"];
+    const resolvedContents = Array.isArray(rawContents) ? rawContents : ctx.resolve(rawContents);
+    const cRefs = Array.isArray(resolvedContents) ? resolvedContents : (rawContents ? [rawContents] : []);
     let combined = "";
     for (const cr of cRefs) {
       const st = ctx.getStream(cr);
       if (st && st.data) combined += st.data.toString("latin1") + "\n";
     }
-    const metin = combined ? extractTextFromContent(combined, res, ctx, fontCache) : "";
-    const gorseller = extractPageImages(res, ctx);
+    let metin = "";
+    try { metin = combined ? extractTextFromContent(combined, res, ctx, fontCache) : ""; } catch {}
+    let gorseller = [];
+    try { gorseller = extractPageImages(res, ctx); } catch {}
     sayfalar.push({ no: idx + 1, metin, gorselSayisi: gorseller.length });
   }
-  return { sayfaSayisi: sayfalar.length, sayfalar, taranmisMi: taranmisTespit(sayfalar) };
+  return { sayfaSayisi: sayfalar.length, sayfalar, taranmisMi: ctx.sifreliMi || taranmisTespit(sayfalar), sifreliMi: !!ctx.sifreliMi };
 }
 
 function taranmisTespit(sayfalar) {
@@ -711,24 +774,63 @@ function calistir(cmd, args, timeout = 120000, extraEnv = null) {
   });
 }
 
-async function winOcr(pdfPath, startPage = 1, endPage = 0, lang = "tr") {
+async function winInfo(pdfPath) {
+  if (process.platform !== "win32") return { ok: false };
+  const ps = path.join(__dirname, "pdf-win.ps1");
+  const r = await calistir("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps, "-Mode", "info"], 30000, { TEZ_PDF_B64: Buffer.from(pdfPath, "utf8").toString("base64") });
+  try {
+    const j = JSON.parse(String(r.cikti || "").replace(/^\uFEFF/, "").trim());
+    return j.ok ? { ok: true, pageCount: j.pageCount } : { ok: false, hata: j.error || "" };
+  } catch { return { ok: false, hata: r.hata || r.cikti }; }
+}
+
+async function winOcr(pdfPath, startPage = 1, endPage = 0, lang = "tr", onIlerleme = null) {
   if (process.platform !== "win32") return { ok: false, hata: "WinRT yalnızca Windows'ta çalışır" };
   const ps = path.join(__dirname, "pdf-win.ps1");
-  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps, "-Mode", "ocr", "-StartPage", String(startPage), "-EndPage", String(endPage), "-Lang", lang];
-  const r = await calistir("powershell.exe", args, 240000, { TEZ_PDF_B64: Buffer.from(pdfPath, "utf8").toString("base64") });
-  if (r.kod !== 0) return { ok: false, hata: r.hata || r.cikti };
-  try {
-    const j = JSON.parse(r.cikti.replace(/^\uFEFF/, "").trim());
-    if (!j.ok) return { ok: false, hata: j.error || "OCR başarısız" };
-    return { ok: true, sayfaSayisi: j.pageCount, dil: j.lang, sayfalar: (j.pages || []).map(p => ({ no: p.page, metin: p.text || "" })) };
-  } catch (e) { return { ok: false, hata: "WinRT OCR çıktısı çözülemedi: " + e.message }; }
+  let s = Math.max(1, Number(startPage) || 1), e = Number(endPage) || 0;
+  let toplamSayfa = 0;
+  if (e === 0) {
+    const inf = await winInfo(pdfPath);
+    if (!inf.ok) return { ok: false, hata: inf.hata || "Windows PDF motoru dosyayı açamadı" };
+    toplamSayfa = inf.pageCount || 0;
+    if (!toplamSayfa) return { ok: false, hata: "PDF sayfa sayısı okunamadı" };
+    e = toplamSayfa;
+  }
+  const chunk = 12;
+  const tumSayfalar = [];
+  let secilenDil = lang;
+  for (let p = s; p <= e; p += chunk) {
+    const b = Math.min(e, p + chunk - 1);
+    if (onIlerleme) onIlerleme(`Windows OCR (${p}–${b}/${e}. sayfa)…`, 15 + Math.round((p / Math.max(1, e)) * 55));
+    const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps, "-Mode", "ocr", "-StartPage", String(p), "-EndPage", String(b), "-Lang", lang];
+    const r = await calistir("powershell.exe", args, 150000, { TEZ_PDF_B64: Buffer.from(pdfPath, "utf8").toString("base64") });
+    if (r.kod !== 0) {
+      try {
+        const je = JSON.parse(String(r.cikti || "").replace(/^\uFEFF/, "").trim());
+        if (je && je.error && !tumSayfalar.length) return { ok: false, hata: je.error };
+      } catch {}
+      if (!tumSayfalar.length) return { ok: false, hata: r.hata || r.cikti };
+      break;
+    }
+    try {
+      const j = JSON.parse(r.cikti.replace(/^\uFEFF/, "").trim());
+      if (!j.ok) { if (!tumSayfalar.length) return { ok: false, hata: j.error || "OCR başarısız" }; break; }
+      toplamSayfa = toplamSayfa || j.pageCount;
+      if (j.lang) secilenDil = j.lang;
+      for (const pg of j.pages || []) tumSayfalar.push({ no: pg.page, metin: pg.text || "" });
+    } catch (ex) {
+      if (!tumSayfalar.length) return { ok: false, hata: "WinRT OCR çıktısı çözülemedi: " + ex.message };
+      break;
+    }
+  }
+  return { ok: true, sayfaSayisi: toplamSayfa || tumSayfalar.length, dil: secilenDil, sayfalar: tumSayfalar };
 }
 
 async function winRenderSayfalar(pdfPath, outDir, startPage = 1, endPage = 0) {
   if (process.platform !== "win32") return { ok: false };
   const ps = path.join(__dirname, "pdf-win.ps1");
-  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps, "-Mode", "render", "-StartPage", String(startPage), "-EndPage", String(endPage), "-Width", "1500"];
-  const r = await calistir("powershell.exe", args, 240000, {
+  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ps, "-Mode", "render", "-StartPage", String(startPage), "-EndPage", String(endPage), "-Width", "1100"];
+  const r = await calistir("powershell.exe", args, 180000, {
     TEZ_PDF_B64: Buffer.from(pdfPath, "utf8").toString("base64"),
     TEZ_OUT_B64: Buffer.from(outDir, "utf8").toString("base64")
   });
@@ -760,7 +862,12 @@ async function tesseractDene(pngDosyalari) {
 async function sayfaGorselleriHazirla(pdfPath, buf, tempDir, maxSayfa = 25) {
   if (process.platform === "win32") {
     const wr = await winRenderSayfalar(pdfPath, tempDir, 1, maxSayfa);
-    if (wr.ok && wr.dosyalar.length) return wr.dosyalar.map(f => ({ page: f.page, mime: "image/png", buf: fs.readFileSync(f.path) }));
+    if (wr.ok && wr.dosyalar.length) return wr.dosyalar.map(f => ({
+      page: f.page,
+      mime: /\.jpe?g$/i.test(f.path) ? "image/jpeg" : "image/png",
+      ext: /\.jpe?g$/i.test(f.path) ? "jpg" : "png",
+      buf: fs.readFileSync(f.path)
+    }));
   }
   const ppm = await calistir("pdftoppm", ["-png", "-r", "150", "-f", "1", "-l", String(maxSayfa), pdfPath, path.join(tempDir, "page")], 120000);
   if (ppm.kod === 0 && fs.existsSync(tempDir)) {
@@ -802,7 +909,7 @@ function onbellegeYaz(calismaDir, pdfPath, veri) {
 }
 
 function metinBirlestir(sayfalar) {
-  return sayfalar.map(s => `[Sayfa ${s.no}]\n${(s.metin || "").trim()}`).filter(Boolean).join("\n\n");
+  return sayfalar.filter(s => (s.metin || "").trim()).map(s => `[Sayfa ${s.no}]\n${s.metin.trim()}`).join("\n\n");
 }
 
 // Hızlı senkron okuma: önce önbellek, yoksa saf Node metin çıkarıcı
@@ -812,7 +919,12 @@ function pdfMetniSenkron(pdfPath, calismaDir) {
     if (hit && hit.metin) return hit.metin;
   }
   const buf = fs.readFileSync(pdfPath);
-  const res = pdfMetinCikar(buf);
+  let res;
+  try { res = pdfMetinCikar(buf); }
+  catch (e) {
+    if (/Geçersiz veya bozuk PDF/.test(e.message)) return "(" + e.message + ")";
+    return "(Bu PDF doğrudan ayrıştırılamadı; Dosyalar sekmesinden 'OCR / Tara' veya 'Görsel YZ ile tara' ile metne dökün.)";
+  }
   const metin = metinBirlestir(res.sayfalar);
   if (!res.taranmisMi && metin.trim()) {
     if (calismaDir) onbellegeYaz(calismaDir, pdfPath, { yontem: "saf-node", taranmis: false, sayfaSayisi: res.sayfaSayisi, sayfalar: res.sayfalar, metin, zaman: Date.now() });
@@ -830,8 +942,13 @@ async function pdfHazirla(pdfPath, calismaDir, opts = {}) {
   }
 
   const buf = fs.readFileSync(pdfPath);
-  let sonuc = pdfMetinCikar(buf);
-  let yontem = "saf-node";
+  let sonuc = { sayfaSayisi: 0, sayfalar: [], taranmisMi: true, sifreliMi: false };
+  let yontem = "saf-node", hataDetay = "";
+  try { sonuc = pdfMetinCikar(buf); }
+  catch (e) {
+    if (/Geçersiz veya bozuk PDF/.test(e.message)) throw e;
+    hataDetay = e.message;
+  }
 
   // 1) Saf Node az veya karmaşık metin bulduysa (otomatik modda) pdftotext dene
   if (motor === "otomatik" && (sonuc.taranmisMi || zorla)) {
@@ -842,19 +959,24 @@ async function pdfHazirla(pdfPath, calismaDir, opts = {}) {
     }
   }
 
-  // 2) Hâlâ taranmış PDF ise (resim tabanlı) veya kullanıcı OCR/EVREN istediyse
+  // 2) Hâlâ taranmış/şifreli PDF ise (resim tabanlı) veya kullanıcı OCR/EVREN istediyse
   if ((sonuc.taranmisMi && motor !== "salt-metin") || motor === "ocr" || motor === "evren") {
     let ocrOk = false;
     const harfSayisi = ss => ss.reduce((t, s) => t + ((s.metin || "").match(/[a-zA-ZçğıöşüÇĞİÖŞÜ0-9]/g) || []).length, 0);
 
     // 2a) Önce ücretsiz yerel Windows WinRT OCR dene (motor="evren" değilse)
     if (motor !== "evren" && process.platform === "win32") {
-      if (onIlerleme) onIlerleme("Windows OCR ile taranmış sayfalar okunuyor…", 30);
-      const wr = await winOcr(pdfPath, 1, 0, "tr");
+      if (onIlerleme) onIlerleme("Windows OCR ile taranmış sayfalar okunuyor…", 15);
+      const wr = await winOcr(pdfPath, 1, 0, "tr", onIlerleme);
       if (wr.ok && wr.sayfalar.length && (!taranmisTespit(wr.sayfalar) || (harfSayisi(wr.sayfalar) >= 10 && harfSayisi(wr.sayfalar) >= harfSayisi(sonuc.sayfalar)))) {
         sonuc = { sayfaSayisi: wr.sayfaSayisi, sayfalar: wr.sayfalar, taranmisMi: false };
         yontem = "windows-ocr (" + (wr.dil || "tr") + ")";
         ocrOk = true;
+      } else if (wr.hata) {
+        hataDetay = wr.hata;
+        if (/password/i.test(wr.hata)) {
+          throw new Error("Bu PDF açılış şifresi ile korunuyor. Şifreyi kaldırıp yeniden yükleyin.");
+        }
       }
     }
 
@@ -876,10 +998,11 @@ async function pdfHazirla(pdfPath, calismaDir, opts = {}) {
             ocrOk = true;
           }
         }
-      } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+      } catch (e) { if (!hataDetay) hataDetay = e.message; }
+      finally { fs.rmSync(tmp, { recursive: true, force: true }); }
     }
 
-    // 2c) EVREN görsel model (gemma-4-31b / qwen3-vl-30b) ile tarama
+    // 2c) EVREN görsel model ile tarama (hata durumunda tüm süreci çökertmez; anlaşılır mesaj döndürür)
     if ((!ocrOk || motor === "evren") && typeof llmGorselFn === "function") {
       const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tezpdf-vis-"));
       try {
@@ -890,25 +1013,37 @@ async function pdfHazirla(pdfPath, calismaDir, opts = {}) {
             const im = imgs[i];
             if (onIlerleme) onIlerleme(`Görsel model sayfayı okuyor (${i + 1}/${imgs.length})…`, 20 + Math.round(((i + 1) / imgs.length) * 70));
             const dataUrl = `data:${im.mime};base64,${im.buf.toString("base64")}`;
-            const yazi = await llmGorselFn(dataUrl, im.page, imgs.length);
-            sayfalar.push({ no: im.page, metin: yazi || "" });
+            try {
+              const yazi = await llmGorselFn(dataUrl, im.page, imgs.length);
+              if (yazi && yazi.trim()) sayfalar.push({ no: im.page, metin: yazi });
+            } catch (e) {
+              hataDetay = e.message;
+              if (!sayfalar.length) break; // İlk sayfada model/anahtar reddettiyse kalan sayfalarla kota harcama
+            }
           }
-          sonuc = { sayfaSayisi: Math.max(sonuc.sayfaSayisi, sayfalar.length), sayfalar, taranmisMi: false };
-          yontem = "evren-gorsel";
-          ocrOk = true;
+          if (sayfalar.length) {
+            sonuc = { sayfaSayisi: Math.max(sonuc.sayfaSayisi, imgs.length), sayfalar, taranmisMi: false };
+            yontem = "evren-gorsel";
+            ocrOk = true;
+          }
         }
       } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+    }
+    if (!ocrOk && motor === "evren") {
+      throw new Error("Görsel YZ ile PDF taraması başarısız" + (hataDetay ? ": " + hataDetay : "."));
     }
   }
 
   const metin = metinBirlestir(sonuc.sayfalar);
+  const eksikOcr = !!sonuc.taranmisMi && motor !== "salt-metin";
   const cikti = {
-    yontem,
+    yontem: (eksikOcr && !metin.trim()) ? "okunamadi" : yontem,
     taranmis: !!sonuc.taranmisMi,
-    ocrGerekli: !!sonuc.taranmisMi && !metin.trim(),
+    ocrGerekli: eksikOcr,
     sayfaSayisi: sonuc.sayfaSayisi,
     sayfalar: sonuc.sayfalar,
-    metin: metin || "(PDF'ten okunabilir metin çıkarılamadı. Taranmış PDF için EVREN anahtarı veya Windows/Tesseract OCR gerekir.)",
+    hata: hataDetay || null,
+    metin: metin || ("(PDF'ten okunabilir metin çıkarılamadı" + (hataDetay ? ": " + hataDetay : ". Taranmış PDF için Windows OCR veya EVREN anahtarı gerekir.") + ")"),
     zaman: Date.now()
   };
   if (calismaDir && !cikti.ocrGerekli) onbellegeYaz(calismaDir, pdfPath, cikti);

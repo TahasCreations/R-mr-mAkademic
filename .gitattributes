@@ -3,3 +3,10 @@
 *.bat -text
 *.vbs -text
 *.ps1 -text
+# Ikili belgeler ve gorseller hicbir zaman metin/CRLF donusumune girmez
+*.pdf binary
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.docx binary

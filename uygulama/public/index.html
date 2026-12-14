@@ -688,8 +688,18 @@ document.getElementById("dliste").addEventListener("click", async e => {
     return;
   }
   const d = e.target.closest(".dosya"); if (!d) return;
-  const v = await (await fetch("/api/dosya?yol=" + encodeURIComponent(d.dataset.yol))).json();
-  modalDosyaAc(d.dataset.yol, v);
+  const yol = d.dataset.yol;
+  const cal = document.getElementById("calisiyor");
+  const onceki = cal.textContent;
+  if (/\.pdf$/i.test(yol)) cal.textContent = "● PDF okunuyor…";
+  try {
+    const v = await (await fetch("/api/dosya?yol=" + encodeURIComponent(yol))).json();
+    modalDosyaAc(yol, v);
+  } catch (err) {
+    alert("Dosya okunamadı: " + (err && err.message ? err.message : "Sunucu hatası"));
+  } finally {
+    if (cal.textContent === "● PDF okunuyor…") cal.textContent = onceki;
+  }
 });
 const SENTEZ_BOLUMLERI = ["Giriş", "Literatür / kuramsal çerçeve", "Yöntem", "Bulgular", "Tartışma", "Sonuç ve öneriler", "Belgenin tamamı"];
 document.getElementById("sentezBolum").innerHTML = SENTEZ_BOLUMLERI.map(b => `<option>${b}</option>`).join("");
@@ -710,7 +720,10 @@ const birak = document.getElementById("birak");
 ["dragleave", "drop"].forEach(ev => birak.addEventListener(ev, () => birak.classList.remove("ustunde")));
 birak.addEventListener("drop", async e => {
   e.preventDefault(); const k = document.querySelector("input[name=hk]:checked").value;
-  for (const f of e.dataTransfer.files) await fetch(`/api/yukle?klasor=${k}&ad=${encodeURIComponent(f.name)}`, { method: "POST", body: f });
+  for (const f of e.dataTransfer.files) {
+    const r = await fetch(`/api/yukle?klasor=${k}&ad=${encodeURIComponent(f.name)}`, { method: "POST", body: f }).then(x => x.json()).catch(() => ({ hata: "Yükleme başarısız." }));
+    if (r.hata) alert(f.name + ": " + r.hata);
+  }
 });
 document.querySelectorAll("#sekmeler button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#sekmeler button,.sayfa").forEach(x => x.classList.remove("aktif"));
@@ -734,7 +747,8 @@ document.getElementById("ekDosyalar").addEventListener("click", e => {
 async function sohbetDosyaYukle(dosyaListesi) {
   for (const f of dosyaListesi) {
     const k = "taslak";
-    const r = await fetch(`/api/yukle?klasor=${k}&ad=${encodeURIComponent(f.name)}`, { method: "POST", body: f }).then(x => x.json()).catch(() => null);
+    const r = await fetch(`/api/yukle?klasor=${k}&ad=${encodeURIComponent(f.name)}`, { method: "POST", body: f }).then(x => x.json()).catch(() => ({ hata: "Yükleme başarısız." }));
+    if (r && r.hata) { alert(f.name + ": " + r.hata); continue; }
     if (r && r.yol && !ekDosyalar.includes(r.yol)) ekDosyalar.push(r.yol);
   }
   ekDosyaCiz();
