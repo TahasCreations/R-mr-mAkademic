@@ -937,13 +937,20 @@ document.getElementById("pRol").onchange = () => { document.getElementById("pDan
 document.getElementById("pAile").onchange = () => {
   tipDaliGuncelle(document.getElementById("kAlanGirdi").value);
   if (["tip_cerrahi", "cerrahi_tip", "dahili_tip", "temel_tip", "dis_hekimligi"].includes(document.getElementById("pAile").value)) {
-    if (pAtif.value === "APA 7" && [...pAtif.options].some(o => o.value === "Vancouver")) pAtif.value = "Vancouver";
+    const atifEl = document.getElementById("pAtif");
+    if (atifEl.value === "APA 7" && [...atifEl.options].some(o => o.value === "Vancouver")) atifEl.value = "Vancouver";
   }
 };
 document.getElementById("pTipDal").onchange = () => { const v = document.getElementById("pTipDal").value; if (v) document.getElementById("kAlanGirdi").value = v; };
 document.getElementById("kProfilKaydet").onclick = async () => {
   const sonuc = document.getElementById("kProfilSonuc");
-  const govde = { rol: pRol.value, belgeTuru: pBelge.value, alanAilesi: pAile.value, atifStili: pAtif.value, alan: document.getElementById("kAlanGirdi").value };
+  const govde = {
+    rol: document.getElementById("pRol").value,
+    belgeTuru: document.getElementById("pBelge").value,
+    alanAilesi: document.getElementById("pAile").value,
+    atifStili: document.getElementById("pAtif").value,
+    alan: document.getElementById("kAlanGirdi").value
+  };
   const r = await fetch("/api/kurulum/profil", { method: "POST", headers: { "Content-Type": "application/json", "X-Tez-Ofisi": "1" }, body: JSON.stringify(govde) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
   sonuc.style.color = r.hata ? "var(--hata)" : "var(--ok)"; sonuc.textContent = r.hata ? "✗ " + r.hata : "✓ Profil kaydedildi. Ekip bundan sonraki işlerde buna göre çalışır.";
   kurulumYaz(await (await fetch("/api/kurulum")).json());

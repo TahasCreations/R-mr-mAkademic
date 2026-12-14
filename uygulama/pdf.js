@@ -404,6 +404,36 @@ function buildFontDecoder(fontRef, ctx, cache) {
     }
   }
   const identity2 = typeof f["/Encoding"] === "string" && /Identity-H|Identity-V/i.test(f["/Encoding"]);
+  const widthMap = new Map();
+  let defaultW = 550, hasWidths = false;
+  if (Array.isArray(f["/DescendantFonts"]) && f["/DescendantFonts"].length) {
+    const cidFont = ctx.resolve(f["/DescendantFonts"][0]);
+    if (cidFont && typeof cidFont === "object") {
+      if (typeof cidFont["/DW"] === "number" && cidFont["/DW"] > 0) defaultW = cidFont["/DW"];
+      const wArr = ctx.resolve(cidFont["/W"]);
+      if (Array.isArray(wArr)) {
+        hasWidths = true;
+        for (let wi = 0; wi < wArr.length; ) {
+          const c = wArr[wi++], next = wArr[wi];
+          if (typeof c !== "number") break;
+          if (Array.isArray(next)) {
+            wi++;
+            for (let k = 0; k < next.length; k++) if (typeof next[k] === "number") widthMap.set(c + k, next[k]);
+          } else if (typeof next === "number" && typeof wArr[wi + 1] === "number") {
+            const c2 = next, w = wArr[wi + 1]; wi += 2;
+            for (let k = c; k <= c2; k++) widthMap.set(k, w);
+          } else break;
+        }
+      }
+    }
+  } else if (f["/Widths"]) {
+    const wArr = ctx.resolve(f["/Widths"]);
+    const fc = Number(f["/FirstChar"] || 0);
+    if (Array.isArray(wArr)) {
+      hasWidths = true;
+      for (let k = 0; k < wArr.length; k++) if (typeof wArr[k] === "number") widthMap.set(fc + k, wArr[k]);
+    }
+  }
 
   const decode = buf => {
     if (!buf || !buf.length) return "";
@@ -436,6 +466,19 @@ function buildFontDecoder(fontRef, ctx, cache) {
     }
     return out;
   };
+  decode.advance = buf => {
+    if (!buf || !buf.length) return 0;
+    const step = ((cmap && cmap.codeBytes >= 2) || identity2) ? 2 : 1;
+    let total = 0;
+    for (let i = 0; i < buf.length; ) {
+      let code = buf[i];
+      if (step === 2 && i + 1 < buf.length) { code = (buf[i] << 8) | buf[i + 1]; i += 2; }
+      else i += 1;
+      if (hasWidths) total += (widthMap.has(code) ? widthMap.get(code) : defaultW);
+      else total += defaultW;
+    }
+    return total / 1000;
+  };
   if (key) cache.set(key, decode);
   return decode;
 }
@@ -445,14 +488,17 @@ function extractTextFromContent(contentStr, resources, ctx, fontCache, formDepth
   const fonts = (resources && ctx.resolve(resources["/Font"])) || {};
   const xobjs = (resources && ctx.resolve(resources["/XObject"])) || {};
   const defaultDec = buf => [...buf].map(winAnsiChar).join("");
-  let curDec = defaultDec;
+  defaultDec.advance = buf => (buf ? buf.length * 0.55 : 0);
+  let curDec = defaultDec, fontSize = 12;
   let inBT = false, line = "", lines = [];
-  let ty = null, lastY = null;
+  let lineStartX = 0, penX = 0, lastY = null;
   const stack = [];
   const flushLine = () => { const t = line.replace(/[ \t]+/g, " ").trim(); if (t) lines.push(t); line = ""; };
   const addStr = tok => {
-    if (tok && tok.lit) line += curDec(tok.lit);
-    else if (tok && tok.hex) line += curDec(tok.hex);
+    const raw = (tok && tok.lit) || (tok && tok.hex) || null;
+    if (!raw) return;
+    line += curDec(raw);
+    penX += (curDec.advance ? curDec.advance(raw) : raw.length * 0.55) * fontSize;
   };
 
   let i = 0;
@@ -475,32 +521,49 @@ function extractTextFromContent(contentStr, resources, ctx, fontCache, formDepth
     if (/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(tok)) { stack.push(Number(tok)); if (stack.length > 32) stack.shift(); continue; }
 
     // PDF operatörleri
-    if (tok === "BT") { inBT = true; ty = 0; lastY = null; stack.length = 0; }
+    if (tok === "BT") { inBT = true; lineStartX = 0; penX = 0; lastY = null; stack.length = 0; }
     else if (tok === "ET") { flushLine(); inBT = false; stack.length = 0; }
     else if (tok === "Tf") {
+      const fsVal = Math.abs(Number(stack[stack.length - 1] || 0));
+      if (fsVal > 0) fontSize = fsVal;
       const fname = stack[stack.length - 2];
       curDec = (typeof fname === "string" && fonts[fname]) ? buildFontDecoder(fonts[fname], ctx, fontCache) : defaultDec;
       stack.length = 0;
     } else if (tok === "Td" || tok === "TD") {
       const dy = Number(stack[stack.length - 1] || 0);
-      if (Math.abs(dy) > 2) flushLine();
-      else if (line && !line.endsWith(" ") && Number(stack[stack.length - 2] || 0) > 4) line += " ";
+      const dx = Number(stack[stack.length - 2] || 0);
+      if (Math.abs(dy) > Math.max(2, fontSize * 0.25)) {
+        flushLine();
+        lineStartX += dx;
+        penX = lineStartX;
+        if (lastY !== null) lastY += dy;
+      } else {
+        lineStartX += dx;
+        if (line && !line.endsWith(" ") && (lineStartX - penX) > fontSize * 0.16) line += " ";
+        penX = lineStartX;
+      }
       stack.length = 0;
     } else if (tok === "Tm") {
       const y = Number(stack[stack.length - 1] || 0);
-      if (lastY !== null && Math.abs(y - lastY) > 2) flushLine();
-      else if (line && !line.endsWith(" ")) line += " ";
-      lastY = y;
+      const x = Number(stack[stack.length - 2] || 0);
+      if (lastY !== null && Math.abs(y - lastY) > Math.max(2, fontSize * 0.25)) {
+        flushLine();
+      } else if (line && !line.endsWith(" ") && (x - penX) > fontSize * 0.16) {
+        line += " ";
+      }
+      lineStartX = x; penX = x; lastY = y;
       stack.length = 0;
-    } else if (tok === "T*") { flushLine(); stack.length = 0; }
+    } else if (tok === "T*") { flushLine(); penX = lineStartX; stack.length = 0; }
     else if (tok === "Tj" && inBT) { addStr(stack.pop()); stack.length = 0; }
-    else if ((tok === "'" || tok === '"') && inBT) { flushLine(); addStr(stack.pop()); stack.length = 0; }
+    else if ((tok === "'" || tok === '"') && inBT) { flushLine(); penX = lineStartX; addStr(stack.pop()); stack.length = 0; }
     else if (tok === "TJ" && inBT) {
       const arr = stack.pop();
       if (Array.isArray(arr)) {
         for (const item of arr) {
-          if (typeof item === "number") { if (item < -120 && line && !line.endsWith(" ")) line += " "; }
-          else addStr(item);
+          if (typeof item === "number") {
+            penX -= (item / 1000) * fontSize;
+            if (item < -160 && line && !line.endsWith(" ")) line += " ";
+          } else addStr(item);
         }
       }
       stack.length = 0;
