@@ -33,6 +33,13 @@ const MACROMAN_80_FF = (
   "ÄÅÇÉÑÖÜáàâäãåçéèêëíìîïñóòôöõúùûü†°¢£§•¶ß®©™´¨≠ÆØ∞±≤≥¥µ∂∑∏π∫ªºΩæø" +
   "¿¡¬√ƒ≈∆«»…\u00A0ÀÃÕŒœ–—“”‘’÷◊ÿŸ⁄€‹›\uFB01\uFB02‡·‚„‰ÂÊÁËÈÍÎÏÌÓÔ\uF8FFÒÚÛÙıˆ˜¯˘˙˚¸˝˛ˇ"
 );
+function temizMetin(s) {
+  let out = String(s || "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+  return typeof out.toWellFormed === "function"
+    ? out.toWellFormed()
+    : out.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+}
+
 function winAnsiChar(b) {
   if (b >= 0x80 && b <= 0x9F && WINANSI_80_9F[b]) return WINANSI_80_9F[b];
   return String.fromCharCode(b);
@@ -631,7 +638,7 @@ function extractTextFromContent(contentStr, resources, ctx, fontCache, formDepth
     }
   }
   flushLine();
-  return lines.join("\n");
+  return temizMetin(lines.join("\n"));
 }
 
 // ---------- Sayfa ağacı & görsel çıkarma ----------
@@ -909,7 +916,7 @@ function onbellegeYaz(calismaDir, pdfPath, veri) {
 }
 
 function metinBirlestir(sayfalar) {
-  return sayfalar.filter(s => (s.metin || "").trim()).map(s => `[Sayfa ${s.no}]\n${s.metin.trim()}`).join("\n\n");
+  return sayfalar.filter(s => (s.metin || "").trim()).map(s => `[Sayfa ${s.no}]\n${temizMetin(s.metin).trim()}`).join("\n\n");
 }
 
 // Hızlı senkron okuma: önce önbellek, yoksa saf Node metin çıkarıcı

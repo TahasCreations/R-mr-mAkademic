@@ -128,11 +128,12 @@ try {
 
   $pages = @()
   for ($p = $s; $p -le $e; $p++) {
-    $page = $pdf.GetPage([uint32]($p - 1))
+    $page = $null
     $ras = New-Object Windows.Storage.Streams.InMemoryRandomAccessStream
     $bmp = $null
     $ocrBmp = $null
     try {
+      $page = $pdf.GetPage([uint32]($p - 1))
       $opts = New-Object Windows.Data.Pdf.PdfPageRenderOptions
       SetRenderSize $page $opts $Width
       AwaitAct ($page.RenderToStreamAsync($ras, $opts))
@@ -148,11 +149,13 @@ try {
       $lines = @()
       foreach ($ln in $res.Lines) { $lines += $ln.Text }
       $pages += @{ page = $p; text = ($lines -join "`n") }
+    } catch {
+      $pages += @{ page = $p; text = "" }
     } finally {
       if ($ocrBmp -and ($ocrBmp -ne $bmp)) { $ocrBmp.Dispose() }
       if ($bmp) { $bmp.Dispose() }
       $ras.Dispose()
-      $page.Dispose()
+      if ($page) { $page.Dispose() }
     }
   }
 

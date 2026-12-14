@@ -125,7 +125,7 @@ function ayarYukle() {
   try { c = JSON.parse(fs.readFileSync(p, "utf8").replace(/^\uFEFF/, "")); } catch (e) { console.log("config.json okunamadı, varsayılanlar kullanılıyor."); }
   return {
     apiKey: process.env.EVREN_API_KEY || c.apiKey || "",
-    baseUrl: (c.baseUrl || "https://evren-llmapi.ssyz.org.tr/v1").replace(/\/$/, ""),
+    baseUrl: (process.env.TEZ_EVREN_URL || c.baseUrl || "https://evren-llmapi.ssyz.org.tr/v1").replace(/\/$/, ""),
     port: Number(process.env.PORT || c.port || 3737),
     calisma: path.resolve(VERI, c.calismaKlasoru || "calisma"),
     tarayiciAc: c.tarayiciAc !== false,
@@ -361,36 +361,104 @@ async function slotAl(model, ipucu) {
 }
 function slotBirak(model) { const k = siralar[model]; const n = k.bekleyen.shift(); if (n) n(); else k.aktif--; }
 
+function yolBul(yol) {
+  let y = String(yol || "").trim().replace(/\\/g, "/").replace(/^(?:\.\/|calisma\/)/i, "");
+  try { if (fs.existsSync(guvenliYol(y))) return y; } catch {}
+  const ad = path.basename(y);
+  const liste = dosyaListesi();
+  const tam = liste.find(d => d.yol.toLowerCase() === y.toLowerCase());
+  if (tam) return tam.yol;
+  const kisa = liste.filter(d => path.basename(d.yol).toLowerCase() === ad.toLowerCase());
+  return kisa.length === 1 ? kisa[0].yol : y;
+}
+function metinTemizle(s) {
+  let out = String(s || "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+  return typeof out.toWellFormed === "function"
+    ? out.toWellFormed()
+    : out.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+}
+function mesajTemizle(mesajlar) {
+  return (mesajlar || []).map(m => {
+    if (typeof m.content === "string") return Object.assign({}, m, { content: metinTemizle(m.content) });
+    if (Array.isArray(m.content)) {
+      return Object.assign({}, m, {
+        content: m.content.map(p => (p && p.type === "text") ? Object.assign({}, p, { text: metinTemizle(p.text) }) : p)
+      });
+    }
+    return m;
+  });
+}
+
+async function llmTekModel(model, temizMesajlar, ipucu) {
+  await slotAl(model, ipucu);
+  const geciciBekleBase = Number(process.env.TEZ_RETRY_MS || 1800);
+  try {
+    for (let deneme = 1; deneme <= 3; deneme++) {
+      let res, metin = "", v = {};
+      try {
+        res = await fetch(AYAR.baseUrl + "/chat/completions", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + AYAR.apiKey, "Content-Type": "application/json; charset=utf-8" },
+          body: JSON.stringify({ model, messages: temizMesajlar, temperature: 0.4, max_tokens: 8000 }),
+          signal: AbortSignal.timeout(95000)
+        });
+        metin = await res.text();
+        try { v = JSON.parse(metin); } catch {}
+      } catch (e) {
+        if (deneme < 3) {
+          if (ipucu && ipucu.ajan && durumlar[ipucu.ajan]) durum(ipucu.ajan, durumlar[ipucu.ajan].durum, `Bağlantı yenileniyor (${deneme}/3)…`, durumlar[ipucu.ajan].yer);
+          await bekle(geciciBekleBase * deneme + Math.round(Math.random() * 400));
+          continue;
+        }
+        const hata = new Error(e && e.message ? e.message : "fetch failed");
+        hata.gecici = true;
+        throw hata;
+      }
+      if ((res.status === 408 || res.status === 429 || res.status >= 500) && deneme < 3) {
+        const ra = Number(res.headers.get("retry-after"));
+        const ms = ra > 0 ? Math.min(20000, ra * 1000) : (geciciBekleBase * deneme);
+        if (ipucu && ipucu.ajan && durumlar[ipucu.ajan]) durum(ipucu.ajan, durumlar[ipucu.ajan].durum, `Model yanıtı bekleniyor (${deneme}/3)…`, durumlar[ipucu.ajan].yer);
+        await bekle(ms + Math.round(Math.random() * 400));
+        continue;
+      }
+      if (!res.ok) {
+        const hata = new Error("EVREN HTTP " + res.status + ": " + ((v.error && v.error.message) || metin.slice(0, 200)));
+        hata.status = res.status;
+        hata.gecici = res.status === 408 || res.status === 429 || res.status >= 500;
+        throw hata;
+      }
+      const u = v.usage || {};
+      oturum.kullanim.girdi += u.prompt_tokens || 0;
+      oturum.kullanim.cikti += u.completion_tokens || 0;
+      oturum.kullanim.istek += 1;
+      yay("kullanim", Object.assign({ kalan: res.headers.get("x-ratelimit-remaining-tokens") }, oturum.kullanim));
+      const m = v.choices && v.choices[0] && v.choices[0].message;
+      return (m && m.content) || "";
+    }
+  } finally { slotBirak(model); }
+}
+
 async function llm(model, mesajlar, ipucu) {
   if (AYAR.mock) return mockYanit(ipucu);
   if (!AYAR.apiKey) throw new Error("EVREN API anahtarı girilmemiş. Tez Ofisi panelindeki Kurulum ekranından kendi anahtarınızı girin.");
-  await slotAl(model, ipucu);
-  let res, metin, v;
-  try {
-    for (let deneme = 1; ; deneme++) {
-      res = await fetch(AYAR.baseUrl + "/chat/completions", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + AYAR.apiKey, "Content-Type": "application/json; charset=utf-8" },
-        body: JSON.stringify({ model, messages: mesajlar, temperature: 0.4, max_tokens: 8000 })
-      });
-      metin = await res.text();
-      try { v = JSON.parse(metin); } catch { v = {}; }
-      if ((res.status === 429 || res.status === 503) && deneme < 6) { // yoğunluk: bekle ve tekrar dene
-        const sn = Number(res.headers.get("retry-after")) || Math.min(30, 4 * deneme);
-        if (ipucu && ipucu.ajan && durumlar[ipucu.ajan]) durum(ipucu.ajan, durumlar[ipucu.ajan].durum, `Model yoğun, ${sn} sn sonra tekrar`, durumlar[ipucu.ajan].yer);
-        await bekle(sn * 1000 + Math.random() * 800); continue;
+  const gorselIcerikli = (mesajlar || []).some(m => Array.isArray(m.content));
+  const adaylar = gorselIcerikli
+    ? [model]
+    : [model, ...(AYAR.ozetModelleri || []).filter(m => m !== model)];
+  const temiz = mesajTemizle(mesajlar);
+  let sonHata = null;
+  for (let i = 0; i < adaylar.length; i++) {
+    const m = adaylar[i];
+    try { return await llmTekModel(m, temiz, ipucu); }
+    catch (e) {
+      sonHata = e;
+      if (e.status === 401 || e.status === 403 || !e.gecici) throw e;
+      if (i + 1 < adaylar.length && ipucu && ipucu.ajan && durumlar[ipucu.ajan]) {
+        durum(ipucu.ajan, durumlar[ipucu.ajan].durum, `Yedek modele geçiliyor (${adaylar[i + 1]})…`, durumlar[ipucu.ajan].yer);
       }
-      break;
     }
-  } finally { slotBirak(model); }
-  if (!res.ok) throw new Error("EVREN HTTP " + res.status + ": " + ((v.error && v.error.message) || metin.slice(0, 200)));
-  const u = v.usage || {};
-  oturum.kullanim.girdi += u.prompt_tokens || 0;
-  oturum.kullanim.cikti += u.completion_tokens || 0;
-  oturum.kullanim.istek += 1;
-  yay("kullanim", Object.assign({ kalan: res.headers.get("x-ratelimit-remaining-tokens") }, oturum.kullanim));
-  const m = v.choices && v.choices[0] && v.choices[0].message;
-  return (m && m.content) || "";
+  }
+  throw sonHata || new Error("EVREN yanıt vermedi.");
 }
 function jsonCoz(s) {
   s = String(s).replace(/<think>[\s\S]*?<\/think>/g, "").replace(/```(?:json)?/g, "");
@@ -403,17 +471,19 @@ function jsonCoz(s) {
 const ARAC_ACIKLAMA = `
 Çalışma şekli: Her yanıtında YALNIZCA tek bir JSON nesnesi döndür, başka metin yazma.
 {"durum": "ofiste konuşma balonunda görünecek çok kısa açıklama (en fazla 8 kelime)",
- "eylem": "dosya_oku" | "bolum_oku" | "literatur_ara" | "kunye_dogrula" | "not_yaz" | "bitir",
+ "eylem": "dosya_oku" | "bolum_oku" | "literatur_ara" | "kunye_dogrula" | "zotero_oku" | "not_yaz" | "bitir",
  "yol": "dosya_oku/bolum_oku/not_yaz için çalışma klasörüne göre yol (not_yaz için notlar/ altında .md)",
  "bolum": "bolum_oku için bölüm numarası (uzun tezlerde)",
- "sorgu": "literatur_ara için arama sorgusu (İngilizce veya Türkçe anahtar kelimeler)",
+ "sorgu": "literatur_ara veya zotero_oku için arama sorgusu (İngilizce veya Türkçe anahtar kelimeler)",
  "kaynaklar": ["openalex", "crossref", "pubmed", "arxiv"],
  "yil_bas": "literatur_ara için isteğe bağlı başlangıç yılı",
+ "koleksiyon": "zotero_oku için isteğe bağlı Zotero koleksiyon adı veya anahtarı",
+ "kaydet": "zotero_oku için kaynaklar/ klasörüne kaydedilsin mi (varsayılan true)",
  "kunye": "kunye_dogrula için doğrulanacak DOI veya kaynakça metni",
  "icerik": "not_yaz için notun içeriği; bitir için koordinatöre raporun (madde madde, somut)",
  "not_yol": "yalnızca bitir ile: ayrıntılı notunu da kaydetmek istiyorsan notlar/ altında .md yolu",
  "not_icerik": "yalnızca bitir ile: kaydedilecek ayrıntılı not"}
-Kurallar: Görevle ilgili dosyalar sana ÖNCEDEN OKUNMUŞ olarak verilebilir; onları tekrar okuma. Yalnızca eksik olanı oku (aynı dosyayı/bölümü tekrar okuma). Uzun dosyalarda (.docx veya .pdf) dosya_oku yerine bolum_oku ile ilgili bölümleri oku. Güncel çalışma aramak için literatur_ara, künye/DOI kontrolü için kunye_dogrula kullan; kaynak uydurma. Geri bildirimlerinde her sorunun YERİNİ (bölüm adı/sayfa numarası ve kısa alıntı) belirt. Hızlı ol: işin bitince ayrıntılı notunu ve raporunu TEK yanıtta ver (eylem=bitir, icerik=rapor, not_yol+not_icerik=ayrıntılı not). not_yaz'ı yalnızca birden fazla ayrı not gerekiyorsa kullan.`;
+Kurallar: Görevle ilgili dosyalar sana ÖNCEDEN OKUNMUŞ olarak verilebilir; onları tekrar okuma. Yalnızca eksik olanı oku (aynı dosyayı/bölümü tekrar okuma). Uzun dosyalarda (.docx veya .pdf) dosya_oku yerine bolum_oku ile ilgili bölümleri oku. Yazar Zotero'yu sorduğunda zotero_oku ile açık Zotero 7 koleksiyonlarını ve künyelerini oku. Güncel çalışma aramak için literatur_ara, künye/DOI kontrolü için kunye_dogrula kullan; kaynak uydurma. Geri bildirimlerinde her sorunun YERİNİ (bölüm adı/sayfa numarası ve kısa alıntı) belirt. Hızlı ol: işin bitince ayrıntılı notunu ve raporunu TEK yanıtta ver (eylem=bitir, icerik=rapor, not_yol+not_icerik=ayrıntılı not). not_yaz'ı yalnızca birden fazla ayrı not gerekiyorsa kullan.`;
 
 function tezProfili() {
   try { return "\n\nTEZ PROFİLİ VE YAZIM İLKELERİ (yazarın belirlediği, her işte geçerli):\n" + fs.readFileSync(path.join(AYAR.calisma, "tez-profili.md"), "utf8").slice(0, 6000); } catch { return ""; }
@@ -539,29 +609,81 @@ async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam, ekBloklar, zoru
     if (!k) { mesajlar.push({ role: "user", content: "Yanıtın geçerli JSON değildi. Yalnızca istenen JSON nesnesini döndür." }); continue; }
     const kisa = k.durum || "";
     if (k.eylem === "dosya_oku") {
-      const kaynakMi = String(k.yol || "").startsWith("kaynaklar");
-      durum(ajan.id, "okuyor", kisa || "Okuyorum: " + k.yol, kaynakMi ? "kutuphane" : "masa");
+      const yol = yolBul(k.yol);
+      const kaynakMi = String(yol || "").startsWith("kaynaklar");
+      durum(ajan.id, "okuyor", kisa || "Okuyorum: " + yol, kaynakMi ? "kutuphane" : "masa");
       let sonuc;
       try {
-        await pdfHazirlaGoreli(k.yol);
-        sonuc = dosyaMetni(k.yol); okunan.add(k.yol);
-        if (sonuc.length > 45000) sonuc = sonuc.slice(0, 20000) + `\n…(dosya uzun, kesildi. bolum_oku ile oku. Bölümler:\n${bolumListesiMetni(k.yol)})`;
+        await pdfHazirlaGoreli(yol);
+        sonuc = dosyaMetni(yol); okunan.add(yol);
+        if (sonuc.length > 30000) sonuc = sonuc.slice(0, 18000) + `\n…(dosya uzun, kesildi. bolum_oku ile oku. Bölümler:\n${bolumListesiMetni(yol)})`;
       } catch (e) { sonuc = "HATA: " + e.message; }
-      gunluk(ajan.id, null, "📖 " + k.yol + " okundu");
+      gunluk(ajan.id, null, "📖 " + yol + " okundu");
+      // Eski okuma mesajlarını buda: birden fazla PDF okunurken EVREN bağlam sınırını aşmasın
+      for (let mi = 2; mi < mesajlar.length - 3; mi++) {
+        const m = mesajlar[mi];
+        if (m && m.role === "user" && typeof m.content === "string" && m.content.startsWith("Dosya içeriği (") && m.content.length > 2500) {
+          mesajlar[mi] = { role: "user", content: m.content.slice(0, 2000) + "\n…(önceki dosya özeti bağlam sınırı nedeniyle kısaltıldı)" };
+        }
+      }
       const olcum = ajan.id === "editor" && !String(sonuc).startsWith("HATA") ? cumleOlcumu(sonuc) : "";
-      mesajlar.push({ role: "user", content: `Dosya içeriği (${k.yol}):\n"""\n${sonuc}\n"""${olcum}` });
+      mesajlar.push({ role: "user", content: `Dosya içeriği (${yol}):\n"""\n${sonuc}\n"""${olcum}` });
     } else if (k.eylem === "bolum_oku") {
+      const yol = yolBul(k.yol);
       let sonuc, b;
       try {
-        await pdfHazirlaGoreli(k.yol);
-        const liste = bolumle(k.yol); b = liste.find(x => x.no === Number(k.bolum));
-        sonuc = b ? b.metin : "HATA: böyle bir bölüm yok. Bölümler:\n" + bolumListesiMetni(k.yol);
-        okunan.add(k.yol + "#" + k.bolum);
+        await pdfHazirlaGoreli(yol);
+        const liste = bolumle(yol); b = liste.find(x => x.no === Number(k.bolum));
+        sonuc = b ? b.metin : "HATA: böyle bir bölüm yok. Bölümler:\n" + bolumListesiMetni(yol);
+        okunan.add(yol + "#" + k.bolum);
       } catch (e) { sonuc = "HATA: " + e.message; }
       durum(ajan.id, "okuyor", kisa || ("Bölüm " + k.bolum + " okunuyor"));
-      gunluk(ajan.id, null, `📖 ${k.yol} → bölüm ${k.bolum}${b ? " (" + b.baslik + ")" : ""}`);
+      gunluk(ajan.id, null, `📖 ${yol} → bölüm ${k.bolum}${b ? " (" + b.baslik + ")" : ""}`);
       const olcum = ajan.id === "editor" && b ? cumleOlcumu(sonuc) : "";
-      mesajlar.push({ role: "user", content: `Bölüm ${k.bolum}${b ? " — " + b.baslik : ""} (${k.yol}):\n"""\n${sonuc}\n"""${olcum}` });
+      mesajlar.push({ role: "user", content: `Bölüm ${k.bolum}${b ? " — " + b.baslik : ""} (${yol}):\n"""\n${sonuc}\n"""${olcum}` });
+    } else if (k.eylem === "zotero_oku") {
+      durum(ajan.id, "okuyor", kisa || "Zotero kütüphanesi taranıyor", "kutuphane");
+      let sonuc;
+      try {
+        if (AYAR.mock) {
+          const mockKayit = [
+            { anahtar: "yilmaz2025clavien", baslik: "Clinical outcomes using Clavien-Dindo grading", yazarlar: ["Ahmet Yılmaz"], yil: 2025, dergi: "Annals of Surgery", doi: "10.1000/zotero-mock-1" },
+            { anahtar: "kaya2024care", baslik: "Adherence to CARE guidelines in surgical case series", yazarlar: ["Mehmet Kaya"], yil: 2024, dergi: "World Journal of Surgery", doi: "10.1000/zotero-mock-2" }
+          ];
+          sonuc = "Zotero açık (Deneme modu). Koleksiyonlar: Tez Kaynaklarım (4), Cerrahi Literatür (2).\n\n" +
+            ZOTERO.zoteroMarkdown("Zotero Deneme", mockKayit, AYAR.atifStili);
+        } else {
+          const dur = await ZOTERO.yerelDurum();
+          if (!dur.acik) {
+            sonuc = "Zotero masaüstü uygulaması şu an açık değil (127.0.0.1:23119). Açık olsa koleksiyonları okuyabilirim; alternatif olarak kullanıcı Zotero'dan .bib veya .ris dışa aktarıp kaynaklar/ klasörüne bırakabilir.";
+          } else if (!dur.yerelApiIzin) {
+            sonuc = `Zotero açık (${dur.surum || "masaüstü"}) fakat yerel API izni kapalı: Zotero → Düzenle → Ayarlar → Gelişmiş altından yerel API iznini açmalı veya koleksiyonu .bib/.ris olarak dışa aktarıp kaynaklar/ klasörüne koymalıdır.`;
+          } else {
+            const kolListesi = (dur.koleksiyonlar || []).map(c => `- ${c.ad} (anahtar: ${c.key}, ${c.sayi} kayıt)`).join("\n") || "(yok)";
+            let seciliKey = "";
+            if (k.koleksiyon) {
+              const aranan = String(k.koleksiyon).trim().toLocaleLowerCase("tr-TR");
+              const es = (dur.koleksiyonlar || []).find(c => c.key === k.koleksiyon || c.ad.toLocaleLowerCase("tr-TR").includes(aranan));
+              seciliKey = es ? es.key : String(k.koleksiyon);
+            }
+            const kayitlar = await ZOTERO.yerelOku({ koleksiyon: seciliKey, sorgu: k.sorgu || "", limit: 35, stil: AYAR.atifStili });
+            let kaydetNot = "";
+            if (kayitlar.length && k.kaydet !== false) {
+              const slug = sadeAd(String(k.koleksiyon || k.sorgu || "kutuphane")).slice(0, 40) || "kutuphane";
+              let zYol = `kaynaklar/zotero-${slug}.md`;
+              for (let zi = 2; fs.existsSync(guvenliYol(zYol)); zi++) zYol = `kaynaklar/zotero-${slug}-${zi}.md`;
+              const zp = guvenliYol(zYol); fs.mkdirSync(path.dirname(zp), { recursive: true });
+              fs.writeFileSync(zp, ZOTERO.zoteroMarkdown(k.koleksiyon || k.sorgu || "Zotero Kütüphanesi", kayitlar, AYAR.atifStili));
+              yay("dosyalar", dosyaListesi());
+              kaydetNot = `\nKaydedilen dosya: ${zYol}`;
+            }
+            sonuc = `Zotero sürüm: ${dur.surum || "7+"}\nKoleksiyonlar:\n${kolListesi}${kaydetNot}\n\nBulunan kayıt sayısı: ${kayitlar.length}\n\n` +
+              (kayitlar.length ? ZOTERO.zoteroMarkdown(k.koleksiyon || k.sorgu || "Zotero", kayitlar, AYAR.atifStili).slice(0, 24000) : "(Bu koleksiyon veya sorguda kayıt bulunamadı.)");
+          }
+        }
+      } catch (e) { sonuc = "Zotero okuma hatası: " + e.message; }
+      gunluk(ajan.id, null, `📚 Zotero kütüphanesi kontrol edildi`);
+      mesajlar.push({ role: "user", content: `Zotero sonucu:\n${sonuc}` });
     } else if (k.eylem === "literatur_ara") {
       durum(ajan.id, "okuyor", kisa || "Literatür taranıyor", "kutuphane");
       let sonuc;
@@ -659,7 +781,7 @@ ${ekipListesi}
 Yalnızca şu JSON'u döndür:
 {"yanit": "Ekibe iş gerekmiyorsa yazara doğrudan yanıtın (gerekiyorsa boş bırak)",
  "gorevler": [{"ajan": "ekip id", "gorev": "o kişiye net, tek cümlelik görev; hangi dosyaya bakacağını belirt"}]}
-Selamlaşma, kısa soru ya da netleştirme gereken durumlarda görev verme, yazara soru sor. En fazla 4 görev ver.
+Selin (yontem), Murat (hakem), Elif (editor), Can (apa) her zamanki görevlerinde çalışır; Kerem (literatur) ve Can (apa) açık Zotero kütüphanesini 'zotero_oku' eylemiyle doğrudan tarayabilir. Selamlaşma, kısa soru ya da netleştirme gereken durumlarda görev verme, yazara soru sor. En fazla 4 görev ver.
 Yazar notlarını ya da kaynaklarını paragraflara dökmekte yardım isterse (paragraf planı, sentez tablosu, notlarımı düzenle) görevi literatur'e (Kerem) ver ve göreve "SENTEZ VE PARAGRAF PLANI GÖREVİ" ile başla. Ekip kendiliğinden yazar adına paragraf ya da bölüm metni yazmaz. Tek istisna: yazar bir paragraf planı çıkardıktan sonra açıkça "planı metne dök" ya da "taslağı yaz" yazarsa sistem Kerem'e taslak görevini kendisi verir; sen "PLANI TASLAĞA DÖKME GÖREVİ" verme. Yazar metin isterse ama bu ifadeleri kullanmadıysa, önce paragraf planı çıkarmasını, sonra "planı metne dök" yazmasını söyle.` },
     { role: "user", content: `Konuşma:\n${baglamOzeti()}\n\nÇalışma klasörü dosyaları:\n${dosyaListesi().map(d => d.yol).join("\n") || "(boş)"}${aktifTezBaglami()}` }
   ], { tur: "plan" })) || { yanit: "Mesajınızı tam anlayamadım, biraz daha açar mısınız?", gorevler: [] };
