@@ -2,30 +2,54 @@
 
 ## Bu Uygulama Ne İşe Yarar?
 
-**Tez Ofisi**, tez, makale, ödev, bitirme projesi, TÜBİTAK proje önerisi ya da doçentlik/profesörlük dosyası hazırlayan herkes için **bilgisayarınızda çalışan 6 kişilik yapay zekâ destekli akademik çalışma ekibidir.**
+**Tez Ofisi**; tez, tıpta uzmanlık tezi, olgu sunumu, makale, bitirme projesi, TÜBİTAK proje önerisi ya da doçentlik/profesörlük dosyası hazırlayan herkes için **kendi bilgisayarınızda çalışan 6 kişilik yapay zekâ destekli akademik çalışma ekibidir.**
 
 ![Tez Ofisi çalışırken](uygulama/gorseller/ofis.gif)
 
 ### Kısaca size ne kazandırır?
-- 📄 **Word ve PDF (resimli/taranmış PDF dâhil) okur:** Kaynaklarınızı ya da kendi yazdığınız taslakları yüklersiniz; ekip hepsini okur, özetler, sorunlu yerleri sayfa ve cümle göstererek bulur.
-- 🔎 **İnternetten gerçek makale arar ve kaynak doğrular:** Uydurma kaynak yazmaz. OpenAlex, Crossref, PubMed ve arXiv üzerinden gerçek makaleleri bulur; elinizdeki bir kaynağın veya DOI numarasının doğru olup olmadığını kontrol eder.
-- 🧠 **Ücretsiz Google veya Claude hesabıyla yönetebilirsiniz:** Claude hesabınız yoksa **Google Antigravity** veya **Gemini CLI** ile ücretsiz Google hesabınızı bağlayabilirsiniz.
+- 📄 **Word ve PDF (resimli/taranmış PDF dâhil) okur:** Kaynaklarınızı ya da kendi yazdığınız taslakları yüklersiniz (`.docx`, `.pdf`, `.txt`, `.md`, `.bib`, `.ris`); ekip hepsini okur, özetler, sorunlu yerleri bölüm ve cümle göstererek bulur.
+- 🔎 **İnternetten gerçek makale arar ve kaynak doğrular:** Uydurma kaynak yazmaz. **OpenAlex, Crossref, PubMed ve arXiv** üzerinden gerçek yayınları bulur; elinizdeki bir kaynağın veya DOI numarasının doğru olup olmadığını kontrol eder.
+- 🧠 **Ücretsiz Google veya Claude hesabıyla yönetebilirsiniz:** Claude hesabınız yoksa **Google Antigravity** veya **Gemini CLI** ile ücretsiz Google hesabınızı bağlayarak ekibi dışarıdan "Baş Editör (Ana Beyin)" gibi yönetebilirsiniz.
+- 🩺 **Tıp, cerrahi, diş hekimliği, mühendislik, eğitim/sosyal, mimarlık ve fen için alan ayarı:** Seçtiğiniz alana göre inceleme ölçütleri, önerilen veri tabanları ve atıf kuralları (`APA 7`, `Vancouver`, `AMA`, `IEEE` vb.) otomatik uyarlanır.
+- ✍️ **50 puanlık dil & üslup denetimi yapar (Türkçe + İngilizce):** Metninizi sizin yerinize yeniden yazmadan gereksiz uzun cümleleri, anlatım bozukluklarını ve basmakalıp yapay zekâ/dolgu ifadelerini bulup Word tablosu hâlinde düzeltme yönü önerir.
 - 🧭 **Dağınık notlarınızı sıraya sokar:** Ham notlarınızdan ve makalelerinizden **"hangi paragrafta ne yazılmalı, hangi kaynak kullanılmalı"** planı çıkarır.
-- 📥 **Sonucu size Word (`.docx`) dosyası olarak verir:** Sohbetten dosya atıp bir görev verdiğinizde, ekip çalışmayı bitirince çıktıyı doğrudan bilgisayarınıza **Word belgesi** olarak indirebilirsiniz.
+- 📥 **Sonucu size Word (`.docx`) dosyası olarak verir:** Sohbetten dosya atıp **`Enter`** ile görev verdiğinizde, ekip çalışmayı bitirince çıktıyı doğrudan bilgisayarınıza **Word belgesi** olarak indirebilirsiniz.
 
-> **Önemli İlke:** Tez Ofisi kendi kafasından uydurma tez yazıp önünüze koymaz. Metni siz yazarsınız; ekip araştırmayı, incelemeyi, dil ve atıf denetimini yapar. Yalnızca siz notlarınızdan **paragraf planı** çıkarıp açıkça **"planı metne dök"** derseniz, Kerem o plandaki maddelere ve kaynaklara dayanarak düzenleyebileceğiniz bir ilk taslak hazırlar.
+> **Değişmez İlke:** Tez Ofisi kendi kafasından uydurma tez yazıp önünüze koymaz ve metninizi sizin sesinizden koparan sözde "insansılaştırma" hileleri yapmaz. Metni siz yazarsınız; ekip araştırmayı, incelemeyi, dil ve atıf denetimini yapar. Yalnızca siz notlarınızdan **paragraf planı** çıkarıp açıkça **"planı metne dök"** derseniz, Kerem o plandaki maddelere ve kaynaklara dayanarak düzenleyebileceğiniz işaretli (`[YAZAR: …]`) bir ilk taslak hazırlar.
+
+### Son Güncellemelerde Neler Eklendi?
+- 🩺 **Tıp, Cerrahi, Diş Hekimliği ve Sağlık Profilleri:** *Tıpta uzmanlık öğrencisi (asistan)* ve *Uzman hekim / Cerrah* rolleri; *Tıpta uzmanlık tezi* ve *Olgu sunumu / klinik araştırma makalesi* belge türleri; hızlı uzmanlık/branş seçici; `AMA` ve `Vancouver` künye biçimlendirme; tıp seçilince otomatik `PubMed` taraması ve **KVKK hasta verisi anonimleştirme** hatırlatması.
+- 📥 **Tek Tıkla Word (`.docx`) Çıktısı & `Enter` ile Gönderme:** Sohbet kutusuna dosya sürükle-bırak (`📎 Dosya`) ve `Enter` ile hızlı gönderme (`Shift + Enter` alt satır); harici npm paketi gerektirmeden doğrudan `.docx` üretip indirme.
+- ✍️ **Türkçe + İngilizce Üslup ve Klişe Denetimi (`Elif`):** Otomatik cümle uzunluğu (`>25` kelime) ve tekrar/kalıp sayımı, 5 boyuttan 50 puanlık değerlendirme ve Word uyumlu düzeltme tablosu.
+- 🤖 **Google Antigravity & Gemini CLI Desteği + PDF OCR:** Claude dışında ücretsiz Google hesabıyla Ana Beyin bağlantısı, taranmış PDF'ler için Windows Türkçe OCR ve EVREN Görsel YZ sayfa okuma.
 
 ---
 
-## Kimler Kullanabilir?
+## Hangi Alanlarda ve Kimler İçin Neler Yapabilir?
 
-İlk kurulumda kendi durumunuzu seçtiğinizde ekip bütün yorumlarını sizin seviyenize göre değiştirir:
+İlk kurulumda **Rolünüzü, Belge Türünüzü, Alan Ailenizi ve Atıf Stilinizi** seçtiğinizde ekibin tüm inceleme ölçütleri alanınıza göre değişir.
 
-- **Lisans öğrencileri:** Bitirme projesi ve ödevlerde anlaşılır, adım adım anlatım.
-- **Yüksek lisans ve Doktora araştırmacıları:** Tez önerisi, yeterlik, kuramsal çerçeve, yöntem tutarlılığı ve jüri soruları.
-- **Doçentlik ve Profesörlük adayları:** Yayın–atıf uyumu, indeks dengesi (Q1/Q2, TR Dizin), yükselme dosyası ve proje önerisi incelemesi.
-- **Danışmanlar / Hocalar:** Öğrencinin taslağını okuyup öğrenciye gönderilecek düzeltme listesi ve sorular çıkarma.
-- **Araştırmacılar / Hakemler:** Makale, bildiri ve hakem değerlendirme raporu hazırlama.
+### 1. Alanlara Göre Yapabilecekleri
+
+| Alan Ailesi | Desteklenen Odak & Ölçütler | Öncelikli Veri Tabanları | Neler Yapar / Neleri Kontrol Eder? |
+|---|---|---|---|
+| **🩺 Tıp ve Cerrahi Bilimler** *(Tıp ve cerrahi bilimler, Cerrahi tıp, Dahili tıp, Temel tıp)* | `CONSORT`, `STROBE`, `CARE`, `STARD`, `ARRIVE`, `Clavien-Dindo`, güç analizi, etik kurul & hasta onamı, KVKK anonimleştirme | `PubMed/MEDLINE`, `Cochrane Library`, `ClinicalTrials.gov`, `Scopus`, `Web of Science`, `ULAKBİM TR Dizin`, `bioRxiv/medRxiv` | • **Cerrahi & klinik seriler:** Retrospektif/prospektif kohort, vaka serisi, randomize çalışma ve perioperatif komplikasyon/sonuç ölçütlerini (*Clavien-Dindo* vb.) denetler.<br>• **Olgu sunumu & uzmanlık tezi:** `Gereç ve Yöntem` / `Hastalar ve Yöntem` / `Genel Bilgiler` bölümlerini tanır; dahil etme-dışlama ölçütleri, klinik zaman çizelgesi ve savunma sorularını çıkarır.<br>• **Hızlı branş seçimi:** Genel Cerrahi, Ortopedi, Beyin/KVC, Kadın Doğum, Üroloji, KBB, Göz, Plastik/Göğüs/Çocuk Cerrahisi, Anesteziyoloji, Patoloji; İç Hastalıkları, Kardiyoloji, Nöroloji, Pediatri, Göğüs, Enfeksiyon, Psikiyatri, Radyoloji, Acil Tıp, Aile Hekimliği, FTR, Halk Sağlığı; Anatomi, Fizyoloji, Biyokimya, Mikrobiyoloji, Genetik, Biyoistatistik.<br>• **Otomatik kolaylık:** `PubMed` taramasını otomatik seçer, `Vancouver` / `AMA` atıf künyesi üretir, hasta verisi anonimleştirme uyarısı gösterir. |
+| **🦷 Diş Hekimliği ve Sağlık Bilimleri** *(Diş hekimliği; Hemşirelik, Eczacılık, FTR, Beslenme ve Diyetetik, Ebelik, Sağlık Yönetimi, Odyoloji, Dil ve Konuşma Terapisi)* | `CONSORT`, `STROBE`, `CARE`, `PRISMA`, örneklem büyüklüğü, biyouyumluluk, etik kurul & onam | `PubMed/MEDLINE`, `Cochrane Library`, `CINAHL`, `Scopus`, `Web of Science`, `ULAKBİM TR Dizin` | • **Diş hekimliği:** Klinik ve *in-vitro* dental çalışmalar ile materyal/biyouyumluluk testlerini; Ağız, Diş ve Çene Cerrahisi, Ortodonti, Endodonti, Periodontoloji, Protetik/Restoratif/Pedodonti/Radyoloji branşlarında inceler.<br>• **Sağlık bilimleri:** Klinik ve epidemiyolojik desenleri, ölçek/örneklem yeterliliğini, sistematik derleme (`PRISMA`) akışını ve `Vancouver`/`AMA` atıf uyumunu kontrol eder. |
+| **📚 Eğitim ve Sosyal Bilimler** | Nicel, nitel ve karma desenler (deneysel, tarama, durum çalışması, olgubilim), ölçek geçerlik-güvenirliği, etik kurul izni | `ERIC`, `ULAKBİM TR Dizin`, `YÖK Ulusal Tez Merkezi`, `DergiPark`, `Google Scholar`, `Web of Science / Scopus` | • Kuramsal çerçeve–araştırma sorusu–yöntem–bulgu uyumunu inceler.<br>• Örneklem/çalışma grubu seçimini, veri toplama araçlarının geçerlik-güvenirlik kanıtlarını ve `APA 7` / `Chicago` / `MLA` / `Harvard` atıf düzenini denetler. |
+| **⚙️ Mühendislik** | Deney düzeneği ve ölçüm belirsizliği, simülasyon/model doğrulama, *baseline* kıyası, tekrarlanabilirlik, `IEC`/`ISO`/`IEEE`/`TS`, `SI` birimleri | `IEEE Xplore`, `ScienceDirect`, `Scopus`, `Web of Science`, `ACM Digital Library`, `SpringerLink`, `Google Patents`, `TÜRKPATENT` | • Bitirme projesi, teknik rapor veya mühendislik tezinde tasarım gerekçelerini, test/doğrulama adımlarını, şekil-tablo numaralandırmasını ve birim tutarlılığını inceler.<br>• Karşılaştırmalı performans kıyaslarının (*baseline*) ve `IEEE` atıf biçiminin eksiksiz olmasını kontrol eder. |
+| **🏛️ Mimarlık, Planlama ve Tasarım** | Tasarım araştırması, vaka ve alan çalışması, mekân analizi, çizim/görsel belgeleme, kullanıcı çalışmaları, yönetmelik & standartlar | `Avery Index`, `ScienceDirect`, `Scopus`, `Taylor & Francis`, `JSTOR`, `ULAKBİM TR Dizin`, `YÖK Ulusal Tez Merkezi` | • Kavram–tasarım ilişkisinin metin ve görsel belgelerde tutarlı kurulup kurulmadığını sorgular.<br>• Alan/mekân analizi bulguları ile tasarım kararları arasındaki bağı jüri gözüyle değerlendirir. |
+| **🔬 Fen ve Doğa Bilimleri** | Deney tasarımı ve kontrol grupları, ölçüm/hata analizi, istatistiksel çıkarım, veri ve kod paylaşımı, tekrarlanabilirlik | `Scopus`, `Web of Science`, `ScienceDirect`, `arXiv`, `ChemRxiv`, `bioRxiv` | • Kontrol gruplarının, deney tekrarlarının ve hata payı/istatistik raporlamasının yeterliliğini inceler.<br>• `arXiv` üzerinden canlı literatür tarar ve veri/kod paylaşımı açıklığını kontrol eder. |
+| **🌐 Genel Akademik Çalışmalar** | Yerleşik araştırma desenleri, veri toplama ve analiz, geçerlik-güvenirlik ve araştırma etiği | `Google Scholar`, `Scopus`, `Web of Science`, `ULAKBİM TR Dizin`, `YÖK Ulusal Tez Merkezi` | • Disiplinlerarası veya genel çalışmalarda bütünlük, yöntem tutarlılığı, üslup ve atıf denetimi sağlar. |
+
+### 2. Kullanıcının Rolüne ve Belge Türüne Göre Desteği
+
+- **Lisans öğrencileri (Bitirme projesi / teknik rapor / ödev):** Temel kavramları hatırlatan, anlaşılır, adım adım yönlendirme.
+- **Yüksek lisans ve Doktora araştırmacıları (Tez / yeterlik):** Özgün bilimsel katkı, kuramsal çerçeve, metodolojik savunulabilirlik ve jüri savunma soruları.
+- **Tıpta / Diş hekimliğinde uzmanlık öğrencileri (Uzmanlık tezi):** Klinik araştırma tasarımı, etik kurul ve hasta onamı, istatistiksel güç, KVKK anonimleştirme ve uzmanlık tez savunması soruları.
+- **Uzman Hekimler ve Cerrahlar (Olgu sunumu / klinik araştırma makalesi):** Cerrahi vaka serileri, klinik anlamlılık, `CARE`/`CONSORT`/`STROBE`/`STARD` uyumu, `PubMed` taraması ve klinik hakem düzeltmeleri.
+- **Doçentlik ve Profesörlük adayları (Akademik yükselme dosyası / büyük projeler):** ÜAK doçentlik ölçütleri odağında yayın–atıf uyumu, indeks dengesi (`Q1/Q2`, `TR Dizin`), TÜBİTAK `1001/1003` veya `Horizon Europe` proje yapısı incelemesi.
+- **Danışmanlar / Hocalar:** Öğrencinin taslağını okuyup öğrenciye iletilebilecek güçlü yanlar, öncelikli düzeltme listesi ve yönlendirici sorular çıkarma *(öğrenci yerine metin yazmaz)*.
+- **Araştırmacılar / Hakemler (Makale / bildiri / hakem raporu):** `IMRaD` yapısı, dergi kapsamı ve sözcük sınırı kontrolü; majör/minör hakem değerlendirme raporu hazırlama.
 
 ---
 
@@ -65,7 +89,9 @@ Uygulamayı kendi başına da kullanabilirsiniz; ama isterseniz dışarıdaki bi
 - Bağlantı kurulduğunda ekranda yeşil **`✓ Bağlandı`** yazar.
 
 #### Adım 3 — Profilinizi Seçin *(Önerilir)*
-**Rolünüz** (Lisans, Yüksek lisans, Doktora, Doçentlik, Profesörlük, Danışman, Araştırmacı), **Belge türü** (Tez, Makale, Proje önerisi, Doçentlik dosyası, Hakem raporu vb.), **Alan** ve **Atıf stili** (APA 7, IEEE, Chicago vb.) seçeneklerini işaretleyip **Profili kaydet**'e basın.
+**Rolünüz**, **Belge türü**, **Alan ailesi** ve **Atıf stili** (*APA 7, Vancouver, AMA, IEEE, Chicago, Harvard, MLA, Kurum/dergi kılavuzu*) seçeneklerini işaretleyip **Profili kaydet**'e basın:
+- Tıp veya sağlık alanlarından birini seçtiğinizde açılan **Tıpta uzmanlık / sağlık branşı (hızlı seçim)** listesinden doğrudan kendi uzmanlık dalınızı (ör. *Genel Cerrahi, Kardiyoloji, Ortopedi ve Travmatoloji, İç Hastalıkları*) tek tıkla seçebilirsiniz.
+- Tıp/cerrahi/diş hekimliği alanlarında varsayılan atıf stili otomatik **`Vancouver`** olarak önerilir ve **Tarama** sekmesinde **`PubMed`** otomatik işaretlenir.
 
 ---
 
@@ -76,11 +102,11 @@ Uygulamayı kendi başına da kullanabilirsiniz; ama isterseniz dışarıdaki bi
 | Kişi | Görevi (Günlük Dille) |
 |---|---|
 | **Defne** *(Koordinatör)* | Sizinle sohbet eden ekip lideri. Mesajınızı anlar, işi ekibe dağıtır ve sonuçları toparlayıp size geri döner. |
-| **Kerem** *(Literatür)* | Yüklediğiniz makaleleri ve PDF'leri özetler, internetten gerçek yayın arar, notlarınızdan paragraf planı çıkarır. |
-| **Selin** *(Yöntem)* | Araştırma deseni, örneklem sayısı, anket/deney düzeneği ve geçerlik-güvenirlik konusunda seçenekler sunar. |
-| **Murat** *(Hakem)* | Çalışmanızı tez jürisi, dergi hakemi ya da doçentlik/proje paneli gözüyle eleştirir; gelebilecek soruları söyler. |
-| **Elif** *(Dil & Üslup)* | Yazım/noktalama hatalarını, çok uzun cümleleri ve gereksiz tekrarları bulur; 50 üzerinden üslup puanı verir. |
-| **Can** *(Atıf Denetçi)* | Metin içi atıflarla kaynakçayı karşılaştırır; eksik/fazla kaynakları ve seçtiğiniz stile (APA 7, IEEE…) uymayan yerleri gösterir. |
+| **Kerem** *(Literatür)* | Yüklediğiniz makaleleri ve PDF'leri özetler, internetten gerçek yayın arar, notlarınızdan sentez tablosu ve paragraf planı çıkarır. |
+| **Selin** *(Yöntem)* | Araştırma deseni, örneklem/güç analizi, klinik/cerrahi veya deney düzeneği, kılavuzlar (`CONSORT`, `CARE`, `STROBE`, `STARD` vb.) ve geçerlik-güvenirlik konusunda seçenekler sunar. |
+| **Murat** *(Hakem)* | Çalışmanızı tez jürisi, uzmanlık tez jürisi, tıp/alan dergisi hakemi ya da doçentlik/proje paneli gözüyle eleştirir; gelebilecek soruları çıkarır. |
+| **Elif** *(Dil & Üslup)* | Türkçe ve İngilizce metinlerde anlatım bozukluklarını, 25 kelimeyi aşan cümleleri, şişirme/dolgu kalıpları ve tekrarları bulur; 50 üzerinden üslup puanı ve Word düzeltme tablosu verir. |
+| **Can** *(Atıf Denetçi)* | Metin içi atıflarla kaynakçayı karşılaştırır; eksik/fazla kaynakları, DOI'leri ve seçtiğiniz stile (`APA 7`, `Vancouver`, `AMA`, `IEEE` vb.) uymayan yerleri gösterir. |
 | **Ana Beyin** *(İsteğe bağlı)* | Bağladığınız Claude, Antigravity veya Gemini CLI ekibi yönetip dışarıdan görev verebilir. |
 
 ### Ofis Görünümü ve Sade Görünüm
@@ -97,13 +123,13 @@ Sağ üstteki **Ofis / Sade** düğmesiyle iki görünüm arasında geçebilirsi
 ### 1. Dosya Gönderip Soru Sormak ve Word (`.docx`) Dosyası Almak
 
 En hızlı kullanım şekli sağ alttaki sohbet kutusudur:
-1. İnceletmek istediğiniz dosyayı (`.docx`, `.pdf`, `.txt`, `.md`) doğrudan **sohbet yazma kutusunun üzerine sürükleyin** ya da **`📎 Dosya`** düğmesine basıp seçin.
+1. İnceletmek istediğiniz dosyayı (`.docx`, `.pdf`, `.txt`, `.md`, `.bib`, `.ris`) doğrudan **sohbet yazma kutusunun üzerine sürükleyin** ya da **`📎 Dosya`** düğmesine basıp seçin.
 2. Kutuya ne yapılmasını istediğinizi yazın. Örnekler:
    - *"Bu makaleyi özetle ve ana bulgularını çıkar"*
-   - *"Eklediğim tezin giriş bölümünü jüri gözüyle eleştir"*
-   - *"Uzun cümleleri ve anlatım bozukluklarını bul"*
+   - *"Eklediğim uzmanlık tezinin gereç ve yöntem bölümünü jüri gözüyle eleştir"*
+   - *"Uzun cümleleri, anlatım bozukluklarını ve dolgu ifadeleri bul"*
 3. **`Enter`** tuşuna basarak gönderin. *(Alt satıra geçmek isterseniz `Shift + Enter` kullanın.)*
-4. Kutunun yanındaki **`Word (.docx)`** işareti açık olduğu için ekip işini bitirdiğinde yanıtın altında **`📥 Word (.docx) indir`** düğmesi çıkar. Tıkladığınızda bütün çalışma sonucu bilgisayarınıza Word dosyası olarak iner.
+4. Kutunun yanındaki **`Word (.docx)`** işareti açık olduğu için ekip çalışmayı bitirdiğinde yanıtın altında **`📥 Word (.docx) indir`** düğmesi çıkar. Tıkladığınızda bütün çalışma sonucu bilgisayarınıza Word dosyası olarak iner.
 
 ---
 
@@ -124,13 +150,13 @@ Tez Ofisi hem normal PDF'leri hem de tarayıcıdan/telefon kamerasından geçmi�
    - Dosya adının yanındaki **`OCR / Tara`** düğmesine basabilir, ya da
    - Dosyanın üzerine tıklayıp açılan pencerede **`Görsel YZ ile tara`** düğmesini kullanabilirsiniz *(EVREN görsel yapay zekâ modeliyle sayfaları tek tek okur).*
 
-> **Her notu Word'e çevirebilirsiniz:** **Dosyalar** sekmesinde ekip notlarının yanındaki **`Word`** düğmesine (veya `Word çıktıları` altındaki **`İndir`** düğmesine) tıklayarak istediğiniz dosyayı Word (`.docx`) olarak indirebilirsiniz.
+> **Her notu Word'e çevirebilirsiniz:** **Dosyalar** sekmesinde ekip notlarının ve kendi notlarınızın yanındaki **`Word`** düğmesine (veya `Word çıktıları` altındaki **`İndir`** düğmesine) tıklayarak istediğiniz dosyayı Word (`.docx`) olarak indirebilirsiniz.
 
 ---
 
 ### 3. Tezin veya Makalenin Tamamını Tek Tıkla Analiz Ettirmek (`Analiz et`)
 
-Uzun bir teziniz, makaleniz ya da doçentlik dosyanız varsa:
+Uzun bir teziniz, uzmanlık teziniz, makaleniz ya da doçentlik dosyanız varsa:
 1. Dosyayı **`taslak`** klasörüne yükleyin (`.docx`, `.pdf`, `.txt` veya `.md`).
 2. **Dosyalar** sekmesinde dosyanın sağında çıkan sarı **`Analiz et`** düğmesine basın.
 3. Ekip belgeyi başlıklarına göre bölümlere ayırır, her bölümü paralel okur ve size şunları hazırlar:
@@ -149,10 +175,10 @@ Kafadan uydurma kaynak riskini sıfırlamak için gerçek akademik veri tabanlar
 ![Tarama sekmesi](uygulama/gorseller/tarama.png)
 
 1. Üstteki **`Tarama`** sekmesine geçin.
-2. Arama kutusuna konuyu yazın (Türkçe veya İngilizce), isterseniz yıl aralığı (`2020` – `2026`) ve veri tabanlarını (**OpenAlex, Crossref, PubMed, arXiv**) seçip **`Tara`** düğmesine basın.
+2. Arama kutusuna konuyu yazın (Türkçe veya İngilizce), isterseniz yıl aralığı (`2020` – `2026`), `Yalnızca açık erişim` filtresi ve veri tabanlarını (**OpenAlex, Crossref, PubMed, arXiv**) seçip **`Tara`** düğmesine basın. *(Tıp, cerrahi, diş hekimliği veya sağlık alanı seçtiğinizde `PubMed` otomatik işaretlenir.)*
 3. Gelen yayınların özetini, atıf sayısını, DOI bağlantısını ve varsa **Açık PDF** bağlantısını inceleyin.
-4. İşinize yarayan yayınların yanındaki kutucuğu işaretleyip **`Seçilenleri kaynaklara kaydet`** düğmesine basın; seçtikleriniz otomatik atıf künyesiyle doğrudan `kaynaklar/` klasörüne eklenir.
-5. **Künye / DOI Doğrulama:** Alttaki kutuya elinizdeki bir DOI numarasını (ör. `10.1038/...`) veya bir kaynakça satırını yapıştırıp **`Doğrula`**'ya basarsanız o yayının gerçekten var olup olmadığını kontrol eder.
+4. İşinize yarayan yayınların yanındaki kutucuğu işaretleyip **`Seçilenleri kaynaklara kaydet`** düğmesine basın; seçtikleriniz seçili atıf stilinize (`APA 7`, `Vancouver`, `AMA`, `IEEE` vb.) göre hazırlanmış künyesiyle doğrudan `kaynaklar/` klasörüne eklenir.
+5. **Künye / DOI Doğrulama:** Alttaki kutuya elinizdeki bir DOI numarasını (ör. `10.1038/...`) veya bir kaynakça satırını yapıştırıp **`Doğrula`**'ya basarsanız o yayının gerçekten var olup olmadığını Crossref ve OpenAlex üzerinden kontrol eder.
 
 ---
 
@@ -168,7 +194,16 @@ Kafadan uydurma kaynak riskini sıfırlamak için gerçek akademik veri tabanlar
 
 ---
 
-### 6. Ekibi Antigravity, Gemini CLI veya Claude Üzerinden Yönetmek
+### 6. Dil ve Üslup Denetimi (`Elif` — Türkçe ve İngilizce)
+
+Metninizin okunabilirliğini ve akademik netliğini ölçmek için Elif'ten inceleme isteyebilirsiniz *(ör. "taslağımın dil ve üslup denetimini yap")*:
+- **Otomatik sayım:** 25 kelimeyi aşan uzun cümleleri, ortalama cümle uzunluğunu, `-mektedir/-maktadır` yığılmasını, aynı kelimeyle başlayan ardışık cümleleri ve dolgu/klişe ifadeleri (hem Türkçe hem İngilizce akademik kalıplar) sayısal olarak ölçer.
+- **50 puanlık değerlendirme:** Doğrudanlık, Ritim, Okura güven, Yazarın sesi ve Yoğunluk boyutlarını 1–10 arası puanlar *(35'in altı revizyon önerisi olarak işaretlenir)*.
+- **Word uyumlu düzeltme tablosu:** Metni sizin yerinize yeniden yazmak yerine `| Yer | Alıntı | Sorun | Öneri yönü |` tablosu verir; böylece kendi akademik sesinizi koruyarak düzenleme yapabilirsiniz.
+
+---
+
+### 7. Ekibi Antigravity, Gemini CLI veya Claude Üzerinden Yönetmek
 
 Kurulum ekranından **Google Antigravity**, **Gemini CLI** veya **Claude Desktop** bağladıysanız:
 
@@ -176,7 +211,7 @@ Kurulum ekranından **Google Antigravity**, **Gemini CLI** veya **Claude Desktop
 
 1. Doğrudan o uygulamanın sohbetine isteğinizi yazın (ör. *"taslak/tezim.pdf dosyamı incele ve Word raporu hazırla"*).
 2. İsteğinizin başına veya sonuna **`çalışma yap`** eklerseniz, Ana Beyin ekibi piksel ofiste canlı toplayarak görevleri dağıtır ve tüm süreci Tez Ofisi ekranında da görürsünüz.
-3. Ana Beyin kendi kotanızı (EVREN tokenınızı) harcamadan belgeleri bölüm bölüm okuyup literatür tarayabilir.
+3. Ana Beyin kendi kotanızı (EVREN tokenınızı) harcamadan belgeleri bölüm bölüm okuyup literatür tarayabilir ve `word/` klasörüne doğrudan `.docx` çıktısı üretebilir.
 
 ---
 
@@ -185,9 +220,11 @@ Kurulum ekranından **Google Antigravity**, **Gemini CLI** veya **Claude Desktop
 - **Oluşturulan Word dosyalarını nerede bulurum?**  
   Sohbet yanıtının hemen altındaki **`📥 Word (.docx) indir`** düğmesine tıklayarak direkt indirebilirsiniz. Tüm Word dosyaları ayrıca **Dosyalar → Word çıktıları** (`calisma/word/`) klasöründe saklanır.
 - **Taranmış PDF yükledim ama yazılar okunmadı, ne yapmalıyım?**  
-  Dosyalar sekmesinde PDF'in üzerine tıklayın ve açılan pencerenin üstündeki **`Görsel YZ ile tara`** düğmesine basın.
+  Dosyalar sekmesinde PDF'in üzerine tıklayın ve açılan pencerenin üstündeki **`Görsel YZ ile tara`** düğmesine basın *(veya listedeki `OCR / Tara` düğmesini kullanın)*.
+- **Hasta verisi veya klinik dosya yüklerken neye dikkat etmeliyim?**  
+  Tıp/cerrahi profili seçildiğinde kurulum ekranı da hatırlatır: klinik çalışma, olgu sunumu veya uzmanlık tezi yüklemeden önce hasta adı, T.C. kimlik/dosya/protokol numarası gibi kimlik bilgilerini mutlaka anonimleştirin (**KVKK / hasta mahremiyeti**).
 - **Uygulama internete veya başkasına benim tezimi gönderir mi?**  
-  Hayır. API anahtarınız `config.json` dosyasında, bütün tez/not/Word dosyalarınız `calisma/` klasöründe yalnızca kendi bilgisayarınızda tutulur. Uygulama yalnızca EVREN, seçtiğiniz akademik tarama servisleri (OpenAlex/Crossref/PubMed/arXiv) ve bağladıysanız kendi Ana Beyin uygulamanızla iletişim kurar.
+  API anahtarınız `config.json` dosyasında, bütün tez/not/Word dosyalarınız `calisma/` klasöründe yalnızca kendi bilgisayarınızda tutulur. Uygulama yalnızca EVREN, seçtiğiniz akademik tarama servisleri (`OpenAlex/Crossref/PubMed/arXiv`) ve bağladıysanız kendi Ana Beyin uygulamanızla iletişim kurar.
 - **Yeni güncelleme çıkınca nasıl yüklenir?**  
   Uygulama açılırken GitHub'dan yeni sürümü kendiliğinden kontrol edip yükler; açıkken güncelleme gelirse üstte **`Güncellemeyi yükle`** düğmesi çıkar. Güncelleme sırasında ayarlarınız (`config.json`) ve çalışmalarınız (`calisma/`) asla silinmez.
 
@@ -200,7 +237,7 @@ Tez Ofisi.bat      ← Windows'ta kurar ve başlatır
 README.md, LICENSE
 uygulama/          ← Uygulamanın program dosyaları (güncellemeyle yenilenir)
 config.json        ← Ayarlarınız ve API anahtarınız (sadece bilgisayarınızda)
-calisma/           ← notlarım, kaynaklar, taslaklar, ekip notları ve word/ çıktıları
+calisma/           ← notlarım, kaynaklar, taslak, notlar ve word/ çıktıları
 ```
 
 İleri düzey ayarlar için `config.json` içinden `"otoKapanDakika"` (pencere kapalıyken kapanma süresi), `"mock": true` (anahtarsız deneme modu) veya `"port"` değiştirilebilir.

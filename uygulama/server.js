@@ -23,6 +23,8 @@ const PROFIL = {
     lisans: { ad: "Lisans öğrencisi", aciklama: "Kullanıcı bitirme projesi, rapor ya da ödevi üzerinde çalışan bir lisans öğrencisidir (\"yazar\"). Açıklamalarını öğretici yap, temel kavramları kısaca hatırlat, adım adım yönlendir." },
     lisansustu: { ad: "Yüksek lisans / lisansüstü öğrenci", aciklama: "Kullanıcı kendi yüksek lisans ya da lisansüstü tezini/çalışmasını yazan bir öğrencidir (aşağıda \"yazar\")." },
     doktora: { ad: "Doktora adayı / araştırmacısı", aciklama: "Kullanıcı doktora yeterlik, tez izleme ya da doktora tezi üzerinde çalışan bir araştırmacıdır (\"yazar\"). Özgün bilimsel katkı, kuramsal derinlik, metodolojik savunulabilirlik ve uluslararası yayın standartları açısından titiz değerlendir." },
+    tipta_uzmanlik: { ad: "Tıpta / diş hekimliğinde uzmanlık öğrencisi (asistan)", aciklama: "Kullanıcı tıpta veya diş hekimliğinde uzmanlık tezi hazırlayan bir asistan hekimdir (\"yazar\"). Klinik araştırma tasarımı, etik kurul ve hasta onamı, hasta verilerinin anonimleştirilmesi, istatistiksel güç ve uzmanlık tez jürisi beklentilerine göre net geri bildirim ver." },
+    hekim_cerrah: { ad: "Uzman hekim / Cerrah", aciklama: "Kullanıcı klinik araştırma, cerrahi vaka serisi, olgu sunumu veya akademik yayın hazırlayan bir uzman hekim ya da cerrahtır (\"yazar\"). Klinik anlamlılık, raporlama kılavuzları (CONSORT, STROBE, CARE, STARD), komplikasyon/sonuç ölçütleri ve hakem beklentileri doğrultusunda kısa ve doğrudan geri bildirim ver." },
     docent: { ad: "Doçent / Doçentlik adayı", aciklama: "Kullanıcı doçentlik dosyası veya yüksek etki hedefli akademik çalışmalar hazırlayan bir akademisyendir (\"yazar\"). ÜAK doçentlik ölçütleri, yayın-atıf tutarlılığı, indeks dengesi (Q1/Q2, TR Dizin), özgün katkı ve akademik liderlik gözüyle kısa ve doğrudan geri bildirim ver." },
     profesor: { ad: "Profesör / Kıdemli akademisyen", aciklama: "Kullanıcı profesörlük dosyası, büyük ölçekli proje başvurusu (TÜBİTAK 1001/1003, Horizon Europe) veya üst düzey jüri/hakem değerlendirmesi yürüten kıdemli bir akademisyendir (\"yazar\"). Stratejik bilimsel etki, araştırma programı bütünlüğü ve jüri titizliğiyle öz ve doğrudan geri bildirim ver." },
     danisman: { ad: "Danışman / öğretim üyesi", aciklama: "Kullanıcı bir danışman ya da öğretim üyesidir; incelenen metin çoğunlukla öğrencisine aittir (\"yazar\" = öğrenci). Geri bildirimini danışmanın öğrenciye iletebileceği biçimde ver: güçlü yanlar, öncelikli düzeltme listesi ve öğrenciye sorulacak yönlendirici sorular. Metni öğrenci yerine yazmayı önerme." },
@@ -31,6 +33,10 @@ const PROFIL = {
   belge: {
     tez: { ad: "lisansüstü tez (YL/doktora)", degerlendirici: "tez jürisi üyesi", soruBasligi: "Jüride sorulabilecek sorular",
       yapi: "Beklenen yapı: Giriş (problem, amaç, önem, sınırlılıklar), Kuramsal çerçeve ve ilgili araştırmalar, Yöntem, Bulgular, Tartışma, Sonuç ve öneriler; enstitü yazım kılavuzu." },
+    uzmanlik_tezi: { ad: "tıpta uzmanlık tezi", degerlendirici: "tıpta uzmanlık tez jürisi üyesi", soruBasligi: "Uzmanlık tez savunmasında sorulabilecek sorular",
+      yapi: "Beklenen yapı: Giriş ve amaç, Genel bilgiler, Gereç ve yöntem (etik kurul, dahil etme/dışlama ölçütleri, klinik/cerrahi protokol, istatistik), Bulgular, Tartışma, Sonuç ve Kaynaklar; hasta mahremiyeti ve anonimleştirme." },
+    olgu_sunumu: { ad: "olgu sunumu / klinik araştırma makalesi", degerlendirici: "tıp dergisi hakemi", soruBasligi: "Klinik hakemin isteyebileceği düzeltmeler",
+      yapi: "Beklenen yapı (CARE/STROBE/CONSORT uyumlu): Yapılandırılmış özet, Giriş, Olgu/Yöntem ve klinik zaman çizelgesi, Bulgular/Takip, Tartışma, bilgilendirilmiş onam ve hasta mahremiyeti (anonimleştirme)." },
     makale: { ad: "makale / bildiri", degerlendirici: "derginin hakemi", soruBasligi: "Hakemin isteyebileceği düzeltmeler",
       yapi: "Beklenen yapı: IMRaD (Giriş, Yöntem, Bulgular, Tartışma), öz ve anahtar kelimeler, katkının açıkça belirtilmesi, derginin kapsamı ve yazım kuralları, sözcük sınırı." },
     proje: { ad: "proje önerisi", degerlendirici: "proje değerlendirme paneli üyesi", soruBasligi: "Panelin sorabileceği sorular",
@@ -46,7 +52,22 @@ const PROFIL = {
     egitim_sosyal: { ad: "eğitim ve sosyal bilimler",
       veritabanlari: "ERIC, ULAKBİM TR Dizin, YÖK Ulusal Tez Merkezi, DergiPark, Google Scholar, Web of Science/Scopus",
       yontem: "nicel, nitel ve karma desenler (deneysel, tarama, durum çalışması, olgubilim vb.), örneklem/çalışma grubu, ölçek geçerlik-güvenirliği, etik kurul izni" },
-    saglik: { ad: "sağlık bilimleri",
+    tip_cerrahi: { ad: "tıp ve cerrahi bilimler",
+      veritabanlari: "PubMed/MEDLINE, Cochrane Library, Scopus, Web of Science, ULAKBİM TR Dizin, ClinicalTrials.gov",
+      yontem: "cerrahi vaka serileri, retrospektif/prospektif kohort ve randomize çalışmalar (CONSORT, STROBE), CARE olgu sunumu kılavuzu, STARD tanısal doğruluk, Clavien-Dindo gibi cerrahi sonuç/komplikasyon ölçütleri, hasta verisi anonimleştirme, etik kurul ve bilgilendirilmiş onam" },
+    cerrahi_tip: { ad: "cerrahi tıp bilimleri",
+      veritabanlari: "PubMed/MEDLINE, Cochrane Library, Scopus, Web of Science, ULAKBİM TR Dizin, ClinicalTrials.gov",
+      yontem: "cerrahi vaka serileri, retrospektif/prospektif kohort ve randomize çalışmalar (CONSORT, STROBE), olgu sunumları (CARE), STARD tanısal doğruluk, perioperatif sonuç ve komplikasyon sınıflamaları (Clavien-Dindo), hasta verisi anonimleştirme, etik kurul ve bilgilendirilmiş onam" },
+    dahili_tip: { ad: "dahili tıp bilimleri",
+      veritabanlari: "PubMed/MEDLINE, Embase/Scopus, Cochrane Library, Web of Science, ULAKBİM TR Dizin, ClinicalTrials.gov",
+      yontem: "klinik kohort, vaka-kontrol ve randomize kontrollü çalışmalar (CONSORT, STROBE), tanısal doğruluk (STARD), olgu sunumu (CARE), örneklem büyüklüğü ve güç analizi, etik kurul ve hasta onamı" },
+    temel_tip: { ad: "temel tıp bilimleri",
+      veritabanlari: "PubMed/MEDLINE, Scopus, Web of Science, bioRxiv/medRxiv, ULAKBİM TR Dizin",
+      yontem: "deneysel ve preklinik modeller, hayvan deneyleri raporlaması (ARRIVE), biyokimyasal/patolojik/moleküler ölçümler, güç analizi, etik kurul izni ve tekrarlanabilirlik" },
+    dis_hekimligi: { ad: "diş hekimliği",
+      veritabanlari: "PubMed/MEDLINE, Cochrane Library, Scopus, Web of Science, ULAKBİM TR Dizin",
+      yontem: "klinik ve in-vitro dental çalışmalar, materyal/biyouyumluluk testleri, örneklem büyüklüğü, etik kurul izni ve raporlama kılavuzları (CONSORT, STROBE, CARE)" },
+    saglik: { ad: "sağlık bilimleri (hemşirelik, eczacılık, FTR vb.)",
       veritabanlari: "PubMed/MEDLINE, Cochrane Library, CINAHL, ULAKBİM TR Dizin, Scopus, Web of Science",
       yontem: "klinik ve epidemiyolojik desenler, örneklem büyüklüğü ve güç analizi, etik kurul ve bilgilendirilmiş onam, raporlama kılavuzları (CONSORT, STROBE, PRISMA)" },
     muhendislik: { ad: "mühendislik",
@@ -61,8 +82,41 @@ const PROFIL = {
     diger: { ad: "genel", veritabanlari: "Google Scholar, Scopus, Web of Science, ULAKBİM TR Dizin, YÖK Ulusal Tez Merkezi",
       yontem: "alanın yerleşik araştırma desenleri, veri toplama ve analiz, geçerlik ve güvenirlik, etik" }
   },
-  atif: ["APA 7", "IEEE", "Chicago", "Harvard", "Vancouver", "MLA", "Kurum/dergi kılavuzu"]
+  atif: ["APA 7", "Vancouver", "AMA", "IEEE", "Chicago", "Harvard", "MLA", "Kurum/dergi kılavuzu"],
+  tipDallari: {
+    cerrahi_tip: [
+      "Genel Cerrahi", "Ortopedi ve Travmatoloji", "Beyin ve Sinir Cerrahisi", "Kalp ve Damar Cerrahisi",
+      "Kadın Hastalıkları ve Doğum", "Üroloji", "Kulak Burun Boğaz Hastalıkları", "Göz Hastalıkları",
+      "Plastik, Rekonstrüktif ve Estetik Cerrahi", "Göğüs Cerrahisi", "Çocuk Cerrahisi",
+      "Anesteziyoloji ve Reanimasyon", "Tıbbi Patoloji"
+    ],
+    dahili_tip: [
+      "İç Hastalıkları", "Kardiyoloji", "Nöroloji", "Çocuk Sağlığı ve Hastalıkları", "Göğüs Hastalıkları",
+      "Enfeksiyon Hastalıkları ve Klinik Mikrobiyoloji", "Ruh Sağlığı ve Hastalıkları (Psikiyatri)",
+      "Deri ve Zührevi Hastalıklar", "Radyoloji", "Acil Tıp", "Aile Hekimliği",
+      "Fiziksel Tıp ve Rehabilitasyon", "Halk Sağlığı", "Nükleer Tıp", "Radyasyon Onkolojisi",
+      "Çocuk ve Ergen Ruh Sağlığı", "Tıbbi Farmakoloji", "Adli Tıp", "Spor Hekimliği"
+    ],
+    temel_tip: [
+      "Anatomi", "Fizyoloji", "Histoloji ve Embriyoloji", "Tıbbi Biyokimya",
+      "Tıbbi Mikrobiyoloji", "Tıbbi Biyoloji", "Tıbbi Genetik", "Biyoistatistik ve Tıp Bilişimi"
+    ],
+    dis_hekimligi: [
+      "Ağız, Diş ve Çene Cerrahisi", "Ortodonti", "Endodonti", "Periodontoloji",
+      "Protetik Diş Tedavisi", "Restoratif Diş Tedavisi", "Çocuk Diş Hekimliği (Pedodonti)",
+      "Ağız, Diş ve Çene Radyolojisi"
+    ],
+    saglik: [
+      "Hemşirelik", "Eczacılık", "Fizyoterapi ve Rehabilitasyon", "Beslenme ve Diyetetik",
+      "Ebelik", "Sağlık Yönetimi", "Odyoloji", "Dil ve Konuşma Terapisi"
+    ]
+  }
 };
+PROFIL.tipDallari.tip_cerrahi = [
+  ...PROFIL.tipDallari.cerrahi_tip,
+  ...PROFIL.tipDallari.dahili_tip,
+  ...PROFIL.tipDallari.temel_tip
+];
 
 function ayarYukle() {
   const p = path.join(VERI, "config.json");
@@ -678,11 +732,11 @@ function wordCiktiOlustur(adIpucu, markdown, ustBilgi = null, benzersiz = false)
 
 // Uzmanın işine yarayan bölümleri seçer (başlığa göre); model bunları ayrıca istemek için çağrı harcamaz
 const UZMAN_BOLUMLERI = {
-  yontem: /yöntem|method|desen|örneklem|çalışma grubu|katılımc|veri toplama|veri analiz|araç|ölçek|deney|malzeme|tasarım süreci/i,
-  literatur: /kuram|literatür|alanyazın|ilgili (araştırma|çalışma)|kavramsal|tartışma|giriş|önceki çalışma|related work/i,
+  yontem: /yöntem|gereç ve yöntem|hastalar ve yöntem|method|desen|örneklem|çalışma grubu|katılımc|olgu|veri toplama|veri analiz|araç|ölçek|deney|malzeme|tasarım süreci|etik/i,
+  literatur: /kuram|literatür|genel bilgiler|alanyazın|ilgili (araştırma|çalışma)|kavramsal|tartışma|giriş|önceki çalışma|related work/i,
   apa: /kaynak|references|bibliography|giriş|tartışma/i,
-  hakem: /amaç|problem|soru|hipotez|sonuç|tartışma|bulgu|özet|abstract/i,
-  editor: /giriş|yöntem|sonuç|tartışma|özet/i
+  hakem: /amaç|problem|soru|hipotez|sonuç|tartışma|bulgu|olgu|özet|abstract/i,
+  editor: /giriş|yöntem|gereç|sonuç|tartışma|özet/i
 };
 function ilgiliBolumler(bolumler, ajanId, yol) {
   const re = UZMAN_BOLUMLERI[ajanId]; if (!re) return [];
@@ -1076,7 +1130,7 @@ function kurulumDurumu() {
     alan: AYAR.alan,
     profil: { rol: AYAR.rol, belgeTuru: AYAR.belgeTuru, alanAilesi: AYAR.alanAilesi, atifStili: AYAR.atifStili, alan: AYAR.alan,
       secenekler: { rol: Object.fromEntries(Object.entries(PROFIL.rol).map(([k, v]) => [k, v.ad])), belge: Object.fromEntries(Object.entries(PROFIL.belge).map(([k, v]) => [k, v.ad])),
-        aile: Object.fromEntries(Object.entries(PROFIL.aile).map(([k, v]) => [k, v.ad])), atif: PROFIL.atif } },
+        aile: Object.fromEntries(Object.entries(PROFIL.aile).map(([k, v]) => [k, v.ad])), atif: PROFIL.atif, tipDallari: PROFIL.tipDallari } },
     surum: surumBilgi, guncelleme: guncelDurum,
     node: process.version,
     eksik: !AYAR.apiKey && !AYAR.mock

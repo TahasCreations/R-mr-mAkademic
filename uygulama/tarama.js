@@ -47,6 +47,19 @@ function yazarFormatApa(yazarlar) {
 function kunyeOlustur(k, stil = "APA 7") {
   const yil = k.yil || "t.y.";
   const doiUrl = k.doi ? `https://doi.org/${k.doi}` : (k.url || "");
+  if (/AMA|Vancouver/i.test(stil)) {
+    const fTip = ad => {
+      const p = String(ad || "").trim().split(/\s+/);
+      if (p.length <= 1) return p[0] || "";
+      const soyad = p[p.length - 1];
+      const bas = p.slice(0, -1).map(x => x.charAt(0).toLocaleUpperCase("tr-TR")).join("");
+      return `${soyad} ${bas}`;
+    };
+    const yz = (k.yazarlar || []).slice(0, 6).map(fTip).join(", ") + ((k.yazarlar || []).length > 6 ? ", et al" : "");
+    const dergi = k.dergi ? ` *${k.dergi}*.` : "";
+    const ciltSayfa = k.cilt ? ` ${yil};${k.cilt}${k.sayi ? "(" + k.sayi + ")" : ""}${k.sayfa ? ":" + k.sayfa : ""}.` : ` ${yil}.`;
+    return `${yz || "Anon"}. ${k.baslik}.${dergi}${ciltSayfa}${k.doi ? " doi:" + k.doi : (doiUrl ? " " + doiUrl : "")}`.replace(/\s+/g, " ").trim();
+  }
   if (/IEEE/i.test(stil)) {
     const ys = (k.yazarlar || []).slice(0, 4).join(", ") + ((k.yazarlar || []).length > 4 ? " et al." : "");
     return `${ys || "Anon."}, "${k.baslik}," ${k.dergi ? "*" + k.dergi + "*, " : ""}${k.cilt ? "vol. " + k.cilt + ", " : ""}${k.sayi ? "no. " + k.sayi + ", " : ""}${k.sayfa ? "pp. " + k.sayfa + ", " : ""}${yil}.${doiUrl ? " " + doiUrl : ""}`;

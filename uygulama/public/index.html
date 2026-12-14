@@ -285,8 +285,10 @@
       <label class="alan">Alan ailesi<select id="pAile"></select></label>
       <label class="alan">Atıf stili<select id="pAtif"></select></label>
     </div>
-    <div class="satir"><input id="kAlanGirdi" type="text" placeholder="Alanınız, ör. fen bilgisi eğitimi, yapı mühendisliği, kentsel tasarım" maxlength="80" spellcheck="false" aria-label="Alan"><button class="btn" id="kProfilKaydet">Profili kaydet</button></div>
+    <label class="alan" id="pTipSatir" style="display:none;margin-top:10px">Tıpta uzmanlık / sağlık branşı (hızlı seçim)<select id="pTipDal"></select></label>
+    <div class="satir"><input id="kAlanGirdi" type="text" placeholder="Alanınız / yan dalınız (ör. genel cerrahi, kardiyoloji, yapı mühendisliği)" maxlength="80" spellcheck="false" aria-label="Alan"><button class="btn" id="kProfilKaydet">Profili kaydet</button></div>
     <p id="pDanismanNot" style="display:none">Öğrencinizin ya da başkasının yayımlanmamış metnini yüklemeden önce kurumunuzun yapay zekâ ve veri politikasını gözden geçirin; metin incelenmek üzere EVREN'e gönderilir.</p>
+    <p id="pHastaNot" style="display:none">Klinik çalışma, olgu sunumu veya uzmanlık tezi yüklerken hasta adı, dosya/protokol numarası gibi kimlik bilgilerini mutlaka anonimleştirin (KVKK / hasta mahremiyeti).</p>
     <div class="sonuc" id="kProfilSonuc"></div>
   </div>
   <div class="kk">
@@ -871,6 +873,20 @@ function secenekDoldur(el, nesne, secili) {
   const buyuk = t => t.charAt(0).toLocaleUpperCase("tr-TR") + t.slice(1);
   el.innerHTML = girdiler.map(([k, v]) => `<option value="${esc(k)}"${k === secili ? " selected" : ""}>${esc(buyuk(v))}</option>`).join("");
 }
+function tipDaliGuncelle(seciliAlan) {
+  const aile = document.getElementById("pAile").value;
+  const satir = document.getElementById("pTipSatir");
+  const sel = document.getElementById("pTipDal");
+  const dallar = (profil && profil.secenekler && profil.secenekler.tipDallari && profil.secenekler.tipDallari[aile]) || null;
+  const tipMi = ["tip_cerrahi", "cerrahi_tip", "dahili_tip", "temel_tip", "dis_hekimligi"].includes(aile) || ["tipta_uzmanlik", "hekim_cerrah"].includes(document.getElementById("pRol").value);
+  document.getElementById("pHastaNot").style.display = tipMi ? "" : "none";
+  if (!dallar || !dallar.length) { satir.style.display = "none"; return; }
+  satir.style.display = "flex";
+  if (document.activeElement !== sel) {
+    sel.innerHTML = `<option value="">— Uzmanlık / branş seçin veya aşağıya kendiniz yazın —</option>` +
+      dallar.map(d => `<option value="${esc(d)}"${String(seciliAlan || "").toLowerCase() === d.toLowerCase() ? " selected" : ""}>${esc(d)}</option>`).join("");
+  }
+}
 function profilYaz(p) {
   if (!p) return; profil = p; const o = p.secenekler;
   secenekDoldur(document.getElementById("pRol"), o.rol, p.rol);
@@ -878,19 +894,24 @@ function profilYaz(p) {
   secenekDoldur(document.getElementById("pAile"), o.aile, p.alanAilesi);
   secenekDoldur(document.getElementById("pAtif"), o.atif, p.atifStili);
   const ag = document.getElementById("kAlanGirdi"); if (document.activeElement !== ag) ag.value = p.alan || "";
-  etiket(document.getElementById("kProfilDurum"), "ok", "✓ " + o.rol[p.rol]);
+  tipDaliGuncelle(p.alan);
+  const pub = document.querySelector('.tk[value="pubmed"]');
+  if (pub && ["tip_cerrahi", "cerrahi_tip", "dahili_tip", "temel_tip", "dis_hekimligi", "saglik"].includes(p.alanAilesi)) pub.checked = true;
+  etiket(document.getElementById("kProfilDurum"), "ok", "✓ " + (o.rol[p.rol] || p.rol));
   document.getElementById("pDanismanNot").style.display = document.getElementById("pRol").value === "danisman" ? "" : "none";
   const r = document.getElementById("profilRozet");
-  r.textContent = ROL_KISA[p.rol] + ", " + BELGE_KISA[p.belgeTuru] + (p.alan ? ", " + p.alan : "");
+  r.textContent = (ROL_KISA[p.rol] || p.rol) + ", " + (BELGE_KISA[p.belgeTuru] || p.belgeTuru) + (p.alan ? ", " + p.alan : "");
   document.getElementById("girdi").placeholder = YER_TUTUCU[p.rol] || YER_TUTUCU.lisansustu;
   karsilamaYaz();
 }
-const ROL_KISA = { lisans: "Lisans", lisansustu: "Yüksek lisans", doktora: "Doktora", docent: "Doçentlik", profesor: "Profesörlük", danisman: "Danışman", arastirmaci: "Araştırmacı" };
-const BELGE_KISA = { tez: "tez", makale: "makale", proje: "proje önerisi", docentlik: "akademik dosya", hakemlik: "hakem raporu", rapor: "teknik rapor" };
+const ROL_KISA = { lisans: "Lisans", lisansustu: "Yüksek lisans", doktora: "Doktora", tipta_uzmanlik: "Tıpta uzmanlık", hekim_cerrah: "Uzman hekim / Cerrah", docent: "Doçentlik", profesor: "Profesörlük", danisman: "Danışman", arastirmaci: "Araştırmacı" };
+const BELGE_KISA = { tez: "tez", uzmanlik_tezi: "uzmanlık tezi", olgu_sunumu: "klinik çalışma / olgu", makale: "makale", proje: "proje önerisi", docentlik: "akademik dosya", hakemlik: "hakem raporu", rapor: "teknik rapor" };
 const YER_TUTUCU = {
   lisans: "Defne'ye yazın veya dosya sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
   lisansustu: "Defne'ye yazın veya dosya sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
   doktora: "Defne'ye yazın veya dosya sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
+  tipta_uzmanlik: "Defne'ye yazın veya uzmanlık tezi dosyanızı sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
+  hekim_cerrah: "Defne'ye yazın veya klinik çalışma / olgu dosyanızı sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
   docent: "Defne'ye yazın veya dosya sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
   profesor: "Defne'ye yazın veya dosya sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
   danisman: "Defne'ye yazın veya öğrenci taslağı sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
@@ -900,6 +921,8 @@ const KARSILAMA = {
   lisans: "Merhaba, ben **Defne**. Bitirme projenizde ya da raporunuzda ekibimle birlikte size yardımcı olacağım; gerektiğinde adım adım ilerleriz.",
   lisansustu: "Merhaba, ben **Defne**. Yüksek lisans / lisansüstü tezinizde ekibimle birlikte size eşlik edeceğim.",
   doktora: "Merhaba, ben **Defne**. Doktora çalışmanızda özgün bilimsel katkı, yöntem savunulabilirliği ve uluslararası literatür açısından ekibimle birlikte size eşlik edeceğim.",
+  tipta_uzmanlik: "Merhaba, ben **Defne**. Tıpta/diş hekimliğinde uzmanlık tezinizde klinik desen, etik ölçütler, PubMed taraması ve tez jürisi beklentileri açısından ekibimle birlikte çalışacağım.",
+  hekim_cerrah: "Merhaba, ben **Defne**. Klinik çalışmanız, cerrahi seriniz veya olgu sunumunuzda CARE/CONSORT/STROBE uyumu, PubMed taraması ve hakem değerlendirmesi açısından ekibimle destek vereceğim.",
   docent: "Merhaba, ben **Defne**. Doçentlik dosyanız ve akademik çalışmalarınız için yayın-atıf tutarlılığı, indeks dengesi ve jüri beklentileri açısından ekibimle birlikte çalışacağım.",
   profesor: "Merhaba, ben **Defne**. Profesörlük dosyanız, büyük ölçekli araştırma projeleriniz veya jüri/hakem incelemelerinizde ekibimle birlikte doğrudan ve öz destek sunacağım.",
   danisman: "Merhaba, ben **Defne**. Öğrencinizin taslağını ekibimle birlikte danışman gözüyle okuyup öğrenciye iletebileceğiniz bir düzeltme listesi ve sorular hazırlarız.",
@@ -910,7 +933,14 @@ function karsilamaMetni() {
   return (KARSILAMA[r] || KARSILAMA.lisansustu) + "\n\n- Kaynaklarınızı ve taslaklarınızı (`.docx`, `.pdf`, `.txt`, `.md`) **Dosyalar** sekmesine bırakın; taranmış PDF'ler otomatik OCR ile okunur.\n- Canlı akademik literatür ve DOI doğrulama için **Tarama** sekmesini kullanın.\n- Sonra ne üzerinde çalıştığınızı yazın: konu, araştırma sorusu ya da incelememizi istediğiniz bölüm.\n\nMetni siz yazıyorsunuz; biz okuyor, tarıyor, soruyor ve geri bildirim veriyoruz.";
 }
 function karsilamaYaz() { const k = document.getElementById("karsilama"); if (k) k.querySelector(".govde").innerHTML = md(karsilamaMetni()); }
-document.getElementById("pRol").onchange = () => { document.getElementById("pDanismanNot").style.display = document.getElementById("pRol").value === "danisman" ? "" : "none"; };
+document.getElementById("pRol").onchange = () => { document.getElementById("pDanismanNot").style.display = document.getElementById("pRol").value === "danisman" ? "" : "none"; tipDaliGuncelle(document.getElementById("kAlanGirdi").value); };
+document.getElementById("pAile").onchange = () => {
+  tipDaliGuncelle(document.getElementById("kAlanGirdi").value);
+  if (["tip_cerrahi", "cerrahi_tip", "dahili_tip", "temel_tip", "dis_hekimligi"].includes(document.getElementById("pAile").value)) {
+    if (pAtif.value === "APA 7" && [...pAtif.options].some(o => o.value === "Vancouver")) pAtif.value = "Vancouver";
+  }
+};
+document.getElementById("pTipDal").onchange = () => { const v = document.getElementById("pTipDal").value; if (v) document.getElementById("kAlanGirdi").value = v; };
 document.getElementById("kProfilKaydet").onclick = async () => {
   const sonuc = document.getElementById("kProfilSonuc");
   const govde = { rol: pRol.value, belgeTuru: pBelge.value, alanAilesi: pAile.value, atifStili: pAtif.value, alan: document.getElementById("kAlanGirdi").value };
