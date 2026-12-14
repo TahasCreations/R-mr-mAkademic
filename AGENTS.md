@@ -14,6 +14,7 @@ EVREN modelleri ve yerel/harici Ana Beyin köprüsü (Claude Desktop, Google Ant
 - `Tez Ofisi.bat`: Windows kurulumu ve başlatıcı (`uygulama/baslat.vbs`, `uygulama/kisayol.ps1`).
 - `uygulama/server.js`: HTTP/SSE sunucusu, profil/ayarlar, ajan döngüsü (`ajanCalistir`), koordinatör (`isle`), tam analiz (`tezAnalizi`), sentez/paragraf planı (`sentezPlani`), plandan taslak (`taslakYaz`).
 - `uygulama/pdf.js`: Bağımlılıksız PDF metin çıkarıcı + taranmış (resim) PDF'ler için OCR / görsel model tarama köprüsü ve önbellekleme.
+- `uygulama/docx.js`: Bağımlılıksız Markdown → Word (`.docx`) oluşturucu (`word/` çıktıları ve indirme).
 - `uygulama/tarama.js`: OpenAlex, Crossref, PubMed ve arXiv üzerinden canlı literatür taraması ve künye/DOI doğrulama.
 - `uygulama/agents.js`: Ekip tanımları ve talimatları — Defne (koordinatör), Kerem (literatür), Selin (yöntem), Murat (hakem), Elif (dil & üslup, 50 puanlık değerlendirme), Can (atıf), Ana Beyin (Claude / Antigravity / Gemini CLI MCP).
 - `uygulama/tez-ofisi-mcp.js`: Standart MCP köprüsü (Claude Desktop, Antigravity ve Gemini CLI).

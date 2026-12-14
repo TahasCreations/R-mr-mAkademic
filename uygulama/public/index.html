@@ -72,9 +72,18 @@
   .msj p{margin:.35em 0}.msj h1,.msj h2,.msj h3{font-size:14.5px;margin:.7em 0 .3em}.msj ul,.msj ol{margin:.3em 0;padding-left:20px}
   .msj code{background:#0002;padding:1px 4px;border-radius:3px;font-size:.92em}
   table{border-collapse:collapse;font-size:12.5px;margin:.5em 0}td,th{border:1px solid var(--line);padding:4px 7px;vertical-align:top;text-align:left}
-  #yazi{border-top:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:8px}
+  #yazi{border-top:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:8px;transition:background .15s,border-color .15s}
+  #yazi.ustunde{border-top-color:var(--vurgu);background:var(--panel2)}
   #yazi textarea{width:100%;min-height:72px;max-height:200px;resize:vertical;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font:14px/1.45 var(--ui)}
-  #yazi .alt{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  #yazi .alt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  #ekDosyalar{display:none;flex-wrap:wrap;gap:6px}
+  .ek-pil{display:inline-flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px;color:var(--soluk)}
+  .ek-pil button{background:none;border:0;color:var(--muted);cursor:pointer;padding:0 2px;font:700 13px var(--ui)}
+  .ek-pil button:hover{color:var(--hata)}
+  .word-sec{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--soluk);cursor:pointer;user-select:none}
+  .word-bar{margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .word-btn{display:inline-flex;align-items:center;gap:5px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 10px;font:600 12px var(--ui);text-decoration:none;cursor:pointer}
+  .word-btn:hover{border-color:var(--vurgu)}
   button.btn{background:var(--vurgu);color:var(--vurgu-yazi);border:0;border-radius:7px;padding:8px 16px;font:600 13px var(--ui);cursor:pointer}
   button.btn:hover{filter:brightness(1.06)}
   button.btn:disabled{opacity:.5;cursor:default}
@@ -216,8 +225,18 @@
   </div>
   <div id="yazi">
     <div id="cubuk"><i></i></div>
-    <textarea id="girdi" placeholder="Defne'ye yazın… (ör. 'taslak/giris.docx dosyamı incelemenizi istiyorum' — Ctrl+Enter ile gönder)"></textarea>
-    <div class="alt"><span id="calisiyor"></span><span><button class="btn ikincil" id="sifirla" title="Sohbet geçmişini temizler (dosyalar kalır)">Yeni oturum</button> <button class="btn" id="gonder">Gönder</button></span></div>
+    <div id="ekDosyalar"></div>
+    <textarea id="girdi" placeholder="Defne'ye yazın veya dosya sürükleyin… (Enter ile gönder, Shift+Enter alt satır)"></textarea>
+    <div class="alt">
+      <span id="calisiyor"></span>
+      <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <input type="file" id="sohbetDosyaSec" multiple accept=".docx,.pdf,.txt,.md,.bib,.ris" style="display:none">
+        <button class="btn ikincil" id="dosyaEkleBtn" type="button" title="Sohbete dosya ekleyin (.docx, .pdf, .txt, .md)">📎 Dosya</button>
+        <label class="word-sec" title="Ekip çalışmayı tamamladığında word/ klasörüne otomatik Word (.docx) belgesi oluşturur"><input type="checkbox" id="wordCikti" checked> Word (.docx)</label>
+        <button class="btn ikincil" id="sifirla" title="Sohbet geçmişini temizler (dosyalar kalır)">Yeni oturum</button>
+        <button class="btn" id="gonder">Gönder</button>
+      </span>
+    </div>
   </div>
 </div>
 <div id="kurulum"><div>
@@ -568,7 +587,8 @@ function sohbetEkle(m) {
   else if (m.rol === "ajan") { kim = `${aj(m.kimden).ad} (${aj(m.kimden).unvan}) → ${beyinAd}, rapor`; d.style.setProperty("--r", aj(m.kimden).renk); }
   else kim = "Defne, koordinatör";
   const govde = m.rol === "ajan" && m.metin.length > 900 ? `${md(m.metin.slice(0, 600))}<details><summary>Raporun tamamı</summary>${md(m.metin)}</details>` : md(m.metin);
-  d.innerHTML = `<div class="kim">${esc(kim)}<time>${saat}</time></div><div class="govde">` + govde + "</div>";
+  const wordHtml = m.wordYol ? `<div class="word-bar"><a class="word-btn" href="/api/indir?yol=${encodeURIComponent(m.wordYol)}" download>📥 Word (.docx) indir · ${esc(m.wordYol.split("/").pop())}</a></div>` : "";
+  d.innerHTML = `<div class="kim">${esc(kim)}<time>${saat}</time></div><div class="govde">` + govde + "</div>" + wordHtml;
   sohbetEl.append(d); sohbetEl.scrollTop = sohbetEl.scrollHeight;
 }
 function adOf(id) { return id === "yazar" ? "Siz" : (ajanHarita[id] ? ajanHarita[id].ad : id); }
@@ -589,14 +609,18 @@ function planlariCiz(l) {
 }
 function dosyalariCiz(l) {
   planlariCiz(l);
-  const gruplar = { notlarim: [], taslak: [], kaynaklar: [], notlar: [], diger: [] };
+  const gruplar = { word: [], notlarim: [], taslak: [], kaynaklar: [], notlar: [], diger: [] };
   for (const f of l) (gruplar[f.yol.split("/")[0]] || gruplar.diger).push(f);
-  const ad = { notlarim: "Notlarım", taslak: "Taslaklarınız", kaynaklar: "Kaynaklar", notlar: "Ekip notları", diger: "Diğer" };
+  const ad = { word: "Word çıktıları", notlarim: "Notlarım", taslak: "Taslaklarınız", kaynaklar: "Kaynaklar", notlar: "Ekip notları", diger: "Diğer" };
   document.getElementById("dliste").innerHTML = Object.entries(gruplar).map(([k, v]) => `<div class="grup">${ad[k]} (${v.length})</div>` + (v.length ? v.sort((a, b) => b.zaman - a.zaman).map(f => {
     const pdfMi = /\.pdf$/i.test(f.yol);
+    const mdMi = /\.(md|txt)$/i.test(f.yol);
+    const docxMi = /\.docx$/i.test(f.yol);
     const analizBtn = /^taslak\/[^/]+\.(docx|pdf|txt|md)$/i.test(f.yol) ? `<button class="analiz" data-analiz="${esc(f.yol)}" title="Ekip belgeyi bölüm bölüm okur, tez haritası ve geliştirme planı çıkarır">Analiz et</button>` : "";
     const taraBtn = pdfMi ? `<button class="alt-btn alt-kucuk" data-tara="${esc(f.yol)}" title="PDF metnini çıkar veya taranmış sayfaları OCR ile oku">OCR / Tara</button>` : "";
-    return `<div class="dosya" data-yol="${esc(f.yol)}"><span>${esc(f.yol.split("/").slice(1).join("/") || f.yol)}</span><span class="sag"><small>${boyutYaz(f.boyut)}</small>${taraBtn}${analizBtn}</span></div>`;
+    const indirBtn = docxMi ? `<a class="alt-btn alt-kucuk" href="/api/indir?yol=${encodeURIComponent(f.yol)}" download onclick="event.stopPropagation()" title="Word dosyasını indir">İndir</a>`
+      : mdMi ? `<a class="alt-btn alt-kucuk" href="/api/word?yol=${encodeURIComponent(f.yol)}&kaydet=1" download onclick="event.stopPropagation()" title="Bu notu Word (.docx) olarak indir">Word</a>` : "";
+    return `<div class="dosya" data-yol="${esc(f.yol)}"><span>${esc(f.yol.split("/").slice(1).join("/") || f.yol)}</span><span class="sag"><small>${boyutYaz(f.boyut)}</small>${taraBtn}${indirBtn}${analizBtn}</span></div>`;
   }).join("") : `<small style="color:var(--muted)">—</small>`)).join("");
 }
 async function pdfTaramaCalistir(yol, motor = "otomatik") {
@@ -608,7 +632,11 @@ function modalDosyaAc(yol, v) {
   document.getElementById("mbaslik").textContent = yol;
   const ey = document.getElementById("meylem");
   const pdfMi = /\.pdf$/i.test(yol);
-  ey.innerHTML = (pdfMi ? `<button class="btn ikincil" id="mOcrBtn" title="Windows/Tesseract OCR ile yeniden tara">OCR ile tara</button><button class="btn ikincil" id="mEvrenBtn" title="EVREN görsel yapay zekâ modeliyle sayfaları oku">Görsel YZ ile tara</button>` : "") + `<button class="btn ikincil" onclick="modal.style.display='none'">Kapat</button>`;
+  const docxMi = /\.docx$/i.test(yol);
+  const wordAktarBtn = docxMi
+    ? `<a class="btn ikincil" href="/api/indir?yol=${encodeURIComponent(yol)}" download>📥 Word indir</a>`
+    : `<a class="btn ikincil" href="/api/word?yol=${encodeURIComponent(yol)}&kaydet=1" download>📥 Word (.docx) indir</a>`;
+  ey.innerHTML = (pdfMi ? `<button class="btn ikincil" id="mOcrBtn" title="Windows/Tesseract OCR ile yeniden tara">OCR ile tara</button><button class="btn ikincil" id="mEvrenBtn" title="EVREN görsel yapay zekâ modeliyle sayfaları oku">Görsel YZ ile tara</button>` : "") + wordAktarBtn + `<button class="btn ikincil" onclick="modal.style.display='none'">Kapat</button>`;
   if (pdfMi) {
     document.getElementById("mOcrBtn").onclick = async () => {
       document.getElementById("micerik").textContent = "PDF OCR ile taranıyor, lütfen bekleyin…";
@@ -670,13 +698,58 @@ document.querySelectorAll("#sekmeler button").forEach(b => b.onclick = () => {
   b.classList.add("aktif"); document.getElementById(b.dataset.s).classList.add("aktif");
 });
 const girdi = document.getElementById("girdi"), gonder = document.getElementById("gonder");
+const ekDosyalar = [];
+function ekDosyaCiz() {
+  const k = document.getElementById("ekDosyalar");
+  if (!ekDosyalar.length) { k.style.display = "none"; k.innerHTML = ""; return; }
+  k.style.display = "flex";
+  k.innerHTML = ekDosyalar.map((y, i) => `<span class="ek-pil">📄 ${esc(y)} <button type="button" data-ek-sil="${i}" title="Kaldır">×</button></span>`).join("");
+}
+document.getElementById("ekDosyalar").addEventListener("click", e => {
+  const b = e.target.closest("[data-ek-sil]");
+  if (!b) return;
+  ekDosyalar.splice(Number(b.dataset.ekSil), 1);
+  ekDosyaCiz();
+});
+async function sohbetDosyaYukle(dosyaListesi) {
+  for (const f of dosyaListesi) {
+    const k = "taslak";
+    const r = await fetch(`/api/yukle?klasor=${k}&ad=${encodeURIComponent(f.name)}`, { method: "POST", body: f }).then(x => x.json()).catch(() => null);
+    if (r && r.yol && !ekDosyalar.includes(r.yol)) ekDosyalar.push(r.yol);
+  }
+  ekDosyaCiz();
+  girdi.focus();
+}
+document.getElementById("dosyaEkleBtn").onclick = () => document.getElementById("sohbetDosyaSec").click();
+document.getElementById("sohbetDosyaSec").onchange = e => { if (e.target.files.length) { sohbetDosyaYukle(e.target.files); e.target.value = ""; } };
+const yaziKutu = document.getElementById("yazi");
+["dragover", "dragenter"].forEach(ev => yaziKutu.addEventListener(ev, e => { e.preventDefault(); yaziKutu.classList.add("ustunde"); }));
+["dragleave", "drop"].forEach(ev => yaziKutu.addEventListener(ev, () => yaziKutu.classList.remove("ustunde")));
+yaziKutu.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.files.length) sohbetDosyaYukle(e.dataTransfer.files); });
+
 async function mesajGonder() {
-  const metin = girdi.value.trim(); if (!metin) return; girdi.value = "";
-  const r = await fetch("/api/mesaj", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ metin }) }).then(x => x.json()).catch(() => ({}));
-  if (r.hata) { girdi.value = metin; alert(r.hata); if (/anahtar/i.test(r.hata)) kurulumAc(); }
+  const metin = girdi.value.trim();
+  const dosyalar = [...ekDosyalar];
+  const gonderMetin = metin || (dosyalar.length ? "Bu dosyayı inceleyip değerlendirin ve Word (.docx) çıktısı hazırlayın." : "");
+  if (!gonderMetin) return;
+  girdi.value = "";
+  ekDosyalar.length = 0; ekDosyaCiz();
+  const word = document.getElementById("wordCikti").checked;
+  const r = await fetch("/api/mesaj", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ metin: gonderMetin, word, dosyalar }) }).then(x => x.json()).catch(() => ({}));
+  if (r.hata) {
+    girdi.value = metin;
+    ekDosyalar.push(...dosyalar); ekDosyaCiz();
+    alert(r.hata);
+    if (/anahtar/i.test(r.hata)) kurulumAc();
+  }
 }
 gonder.onclick = mesajGonder;
-girdi.addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) mesajGonder(); });
+girdi.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    mesajGonder();
+  }
+});
 document.getElementById("sifirla").onclick = async () => { if (confirm("Sohbet geçmişi temizlensin mi? (Dosyalar ve notlar kalır)")) { await fetch("/api/sifirla", { method: "POST" }); sohbetEl.innerHTML = ""; gunlukEl.innerHTML = ""; sohbetEkle({ rol: "koordinator", t: Date.now(), metin: karsilamaMetni() }); sohbetEl.lastElementChild.id = "karsilama"; } };
 function aktifYaz(y) { const a = document.getElementById("aktif"); if (!y) return; a.style.display = ""; a.textContent = "📘 " + y.split("/").pop(); a.title = "Ekip bu tezi bağlam olarak kullanıyor"; }
 const sayi = n => n >= 1e6 ? (n / 1e6).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " milyon" : n >= 1000 ? (n / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " bin" : String(n);
@@ -815,13 +888,13 @@ function profilYaz(p) {
 const ROL_KISA = { lisans: "Lisans", lisansustu: "Yüksek lisans", doktora: "Doktora", docent: "Doçentlik", profesor: "Profesörlük", danisman: "Danışman", arastirmaci: "Araştırmacı" };
 const BELGE_KISA = { tez: "tez", makale: "makale", proje: "proje önerisi", docentlik: "akademik dosya", hakemlik: "hakem raporu", rapor: "teknik rapor" };
 const YER_TUTUCU = {
-  lisans: "Defne'ye yazın (ör. bitirme raporumun yöntem kısmına bakar mısınız?). Ctrl+Enter ile gönderilir.",
-  lisansustu: "Defne'ye yazın (ör. taslak/giris.pdf dosyamı inceleyin). Ctrl+Enter ile gönderilir.",
-  doktora: "Defne'ye yazın (ör. doktora tezimin kuramsal çerçevesini ve yöntem tutarlılığını değerlendirin). Ctrl+Enter ile gönderilir.",
-  docent: "Defne'ye yazın (ör. doçentlik dosyamın yayın-katkı tutarlılığını ve atıflarını inceleyin). Ctrl+Enter ile gönderilir.",
-  profesor: "Defne'ye yazın (ör. TÜBİTAK 1001 proje önerimizi veya jüri değerlendirme raporumuzu inceleyin). Ctrl+Enter ile gönderilir.",
-  danisman: "Defne'ye yazın (ör. öğrencimin taslak/bolum2.docx dosyası için düzeltme listesi hazırlayın). Ctrl+Enter ile gönderilir.",
-  arastirmaci: "Defne'ye yazın (ör. makalemi derginin hakemi gözüyle inceleyin). Ctrl+Enter ile gönderilir."
+  lisans: "Defne'ye yazın veya dosya sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
+  lisansustu: "Defne'ye yazın veya dosya sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
+  doktora: "Defne'ye yazın veya dosya sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
+  docent: "Defne'ye yazın veya dosya sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
+  profesor: "Defne'ye yazın veya dosya sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
+  danisman: "Defne'ye yazın veya öğrenci taslağı sürükleyin… (Enter ile gönder, Shift+Enter alt satır)",
+  arastirmaci: "Defne'ye yazın veya makale sürükleyin… (Enter ile gönder, Shift+Enter alt satır)"
 };
 const KARSILAMA = {
   lisans: "Merhaba, ben **Defne**. Bitirme projenizde ya da raporunuzda ekibimle birlikte size yardımcı olacağım; gerektiğinde adım adım ilerleriz.",

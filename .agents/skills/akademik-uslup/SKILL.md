@@ -45,3 +45,13 @@ Metni aşağıdaki 5 boyutta 1–10 arası puanla (35 altı revizyon gerektirir)
 - **Güven:** Okuyucunun zekâsına saygı duyup gereksiz açıklamalardan kaçınıyor mu?
 - **Özgünlük:** Yazarın kendi doğal akademik sesini taşıyor mu?
 - **Yoğunluk:** Atılabilecek gereksiz dolgu kelimeler temizlenmiş mi?
+
+## İngilizce Akademik Metinler İçin Ek Stop-Slop Kuralları
+
+İngilizce makale, özet (abstract) veya tez bölümleri incelenirken yukarıdaki ilkelere ek olarak şunları da işaretle (metni yeniden yazmadan veya YZ izi gizleme amacı gütmeden):
+- **Dolgu açılışlar ve gereksiz zarflar:** *"It is worth noting that"*, *"In today's rapidly evolving"*, *"Needless to say"*, *"crucially"*, *"fundamentally"*, *"undeniably"*.
+- **Sahte ikili karşıtlık ve vurgulu tek satırlar:** *"not just X, but Y"*, *"it's not X, it's Y"* yapıları ve paragraf sonundaki boş özet cümleleri.
+- **Zayıf fiil kaçınması ve `-ing` yığınları:** *"serves as a testament to"*, *"plays a crucial role in"*, *"underscores the importance of"*, *"...highlighting how..."* kalıpları yerine doğrudan etken fiil öner.
+- **Abartılı önem ve belirsiz genellemeler:** *"pivotal moment"*, *"groundbreaking"*, *"paradigm shift"*, *"The implications are significant"* gibi kanıtsız şişirmeler ve *"always / every / never"* genellemeleri.
+- **Biçim ve sohbet artıkları:** Uzun tire (`—`), zorlama üçlemeler (*rule of three*), *"delve into"*, *"here is a breakdown"* artıkları.
+- **Word düzeltme tablosu:** Bulguları `| Yer | Alıntı | Sorun | Öneri yönü |` biçiminde Markdown tablosu olarak sun ki doğrudan Word (`.docx`) düzeltme tablosuna dönüşebilsin.

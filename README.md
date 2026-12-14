@@ -1,154 +1,209 @@
 # 🏢 Tez Ofisi
 
-**Öğrenciler, araştırmacılar ve akademisyenler için EVREN yapay zekâ modelleriyle çalışan çok ajanlı araştırma, tarama ve geri bildirim ekibi.**  
-Lisanstan yüksek lisansa, doktoradan doçentlik ve profesörlük dosyalarına kadar her düzeydeki akademik çalışmaya uyumlanır. Ekibin ne yaptığını piksel-art bir ofiste canlı izlersiniz.
+## Bu Uygulama Ne İşe Yarar?
+
+**Tez Ofisi**, tez, makale, ödev, bitirme projesi, TÜBİTAK proje önerisi ya da doçentlik/profesörlük dosyası hazırlayan herkes için **bilgisayarınızda çalışan 6 kişilik yapay zekâ destekli akademik çalışma ekibidir.**
 
 ![Tez Ofisi çalışırken](uygulama/gorseller/ofis.gif)
 
-> **Metni siz yazarsınız.** Tez Ofisi kendiliğinden bölüm yazıp adınıza metin üretmez; kaynakları ve PDF'leri okur, canlı veri tabanlarından gerçek yayınları tarar, yöntem seçenekleri sunar, çalışmanızı jüri/hakem gözüyle eleştirir, dil ve atıf denetimi yapar. Yalnızca siz notlarınızdan bir **paragraf planı** çıkarıp açıkça **"planı metne dök"** derseniz, Kerem o plandaki maddelere ve kaynaklara dayanarak işaretli (`[YAZAR: …]`, `(doğrulanmalı)`) bir ilk taslak hazırlar. Kaynak uydurmaz.
+### Kısaca size ne kazandırır?
+- 📄 **Word ve PDF (resimli/taranmış PDF dâhil) okur:** Kaynaklarınızı ya da kendi yazdığınız taslakları yüklersiniz; ekip hepsini okur, özetler, sorunlu yerleri sayfa ve cümle göstererek bulur.
+- 🔎 **İnternetten gerçek makale arar ve kaynak doğrular:** Uydurma kaynak yazmaz. OpenAlex, Crossref, PubMed ve arXiv üzerinden gerçek makaleleri bulur; elinizdeki bir kaynağın veya DOI numarasının doğru olup olmadığını kontrol eder.
+- 🧠 **Ücretsiz Google veya Claude hesabıyla yönetebilirsiniz:** Claude hesabınız yoksa **Google Antigravity** veya **Gemini CLI** ile ücretsiz Google hesabınızı bağlayabilirsiniz.
+- 🧭 **Dağınık notlarınızı sıraya sokar:** Ham notlarınızdan ve makalelerinizden **"hangi paragrafta ne yazılmalı, hangi kaynak kullanılmalı"** planı çıkarır.
+- 📥 **Sonucu size Word (`.docx`) dosyası olarak verir:** Sohbetten dosya atıp bir görev verdiğinizde, ekip çalışmayı bitirince çıktıyı doğrudan bilgisayarınıza **Word belgesi** olarak indirebilirsiniz.
+
+> **Önemli İlke:** Tez Ofisi kendi kafasından uydurma tez yazıp önünüze koymaz. Metni siz yazarsınız; ekip araştırmayı, incelemeyi, dil ve atıf denetimini yapar. Yalnızca siz notlarınızdan **paragraf planı** çıkarıp açıkça **"planı metne dök"** derseniz, Kerem o plandaki maddelere ve kaynaklara dayanarak düzenleyebileceğiniz bir ilk taslak hazırlar.
 
 ---
 
-## Neler Yapabilirsiniz?
+## Kimler Kullanabilir?
 
-- **📄 Normal ve taranmış (resim) PDF'leri okuyup analiz edebilirsiniz:** `.docx`, `.pdf`, `.txt` ve `.md` dosyaları doğrudan okunur. Metin katmanı olmayan tarama PDF'ler ise Windows'un dahili Türkçe OCR'ı ya da EVREN görsel yapay zekâsı ile metne dökülür.
-- **🔎 Canlı literatür taraması ve DOI/künye doğrulaması yapabilirsiniz:** **Tarama** sekmesinden **OpenAlex, Crossref, PubMed ve arXiv** üzerinde yıl ve açık erişim filtresiyle gerçek makaleler arayabilir, seçtiklerinizi `kaynaklar/` klasörüne ekleyebilir ve metninizdeki künyelerin gerçek olup olmadığını kontrol edebilirsiniz.
-- **🧠 Claude'unuz yoksa Google / Gemini ile kullanabilirsiniz:** **Google Antigravity** veya **Gemini CLI** üzerinden ücretsiz Google hesabınızı "Ana Beyin" olarak bağlayabilir, Claude Desktop kullanıcıları ise kendi Claude hesabıyla devam edebilir.
-- **🧭 Dağınık notlardan sentez tablosu ve paragraf planı çıkarabilirsiniz:** Ham notlarınızla kaynaklarınız eşleştirilir; hangi iddianın hangi kaynakla desteklendiği ve nerede boşluk kaldığı haritalanır.
-- **📘 Tek tıkla tam tez / dosya analizi alabilirsiniz:** Belge başlıklarına göre bölünür, özetlenir, haritası çıkarılır ve her uzman kendi alanından geliştirme planı hazırlar.
+İlk kurulumda kendi durumunuzu seçtiğinizde ekip bütün yorumlarını sizin seviyenize göre değiştirir:
 
----
-
-## Kimler için?
-
-Kurulum ekranındaki **Profil** bölümünden seçilir; ekip üslubunu ve denetim ölçütlerini buna göre değiştirir.
-
-| Seçim | Seçenekler | Ne değişir |
-|---|---|---|
-| **Rol** | Lisans · Yüksek lisans · Doktora · Doçentlik · Profesörlük · Danışman · Araştırmacı | Lisans öğrencisine öğretici adım adım anlatım; doktora rolünde özgün bilimsel katkı ve kuramsal derinlik; doçentlik ve profesörlükte ÜAK/jüri ölçütleri, yayın-atıf ve indeks dengesi; danışman rolünde öğrenciye verilecek düzeltme listesi |
-| **Belge türü** | Tez · Makale / bildiri · Proje önerisi · Doçentlik / profesörlük dosyası · Hakem / jüri raporu · Bitirme projesi / teknik rapor | Beklenen yapı (IMRaD, TÜBİTAK 1001/2209, yükselme dosyası, jüri raporu) ve değerlendirici bakışı |
-| **Alan** | Eğitim ve sosyal · Sağlık · Mühendislik · Mimarlık, planlama ve tasarım · Fen · Genel + kendi alanınız | Yöntem önerileri (deney düzeneği, CONSORT/PRISMA, tasarım araştırması, standartlar) ve önerilen veri tabanları |
-| **Atıf stili** | APA 7 · IEEE · Chicago · Harvard · Vancouver · MLA · Kurum/dergi kılavuzu | Can'ın atıf–kaynakça denetimi ve Tarama sekmesindeki künye biçimi |
+- **Lisans öğrencileri:** Bitirme projesi ve ödevlerde anlaşılır, adım adım anlatım.
+- **Yüksek lisans ve Doktora araştırmacıları:** Tez önerisi, yeterlik, kuramsal çerçeve, yöntem tutarlılığı ve jüri soruları.
+- **Doçentlik ve Profesörlük adayları:** Yayın–atıf uyumu, indeks dengesi (Q1/Q2, TR Dizin), yükselme dosyası ve proje önerisi incelemesi.
+- **Danışmanlar / Hocalar:** Öğrencinin taslağını okuyup öğrenciye gönderilecek düzeltme listesi ve sorular çıkarma.
+- **Araştırmacılar / Hakemler:** Makale, bildiri ve hakem değerlendirme raporu hazırlama.
 
 ---
 
-## İki görünüm
+## Başlamadan Önce: 2 Dakikada Kurulum (Adım Adım)
 
-Üst çubuktaki **Ofis / Sade** düğmesiyle geçilir:
-- **Ofis:** Ekibin masalar arası hareketini, kütüphaneye gidişini ve o an ne üzerinde çalıştığını piksel ofiste canlı izlersiniz.
-- **Sade:** Uzun raporları, geliştirme planlarını ve sohbet çıktılarını okumak için açık zeminli, gözü yormayan okuma görünümüdür (animasyon durur).
+### 1. İndirin ve Açın (Windows)
+1. Bu sayfanın sağ üstündeki yeşil **`<> Code`** düğmesine basın → **`Download ZIP`** seçeneğine tıklayın.
+2. İnen ZIP dosyasını bilgisayarınızda istediğiniz bir klasöre çıkarın. *(Git biliyorsanız klonlayabilirsiniz.)*
+3. Klasörün içindeki **`Tez Ofisi.bat`** dosyasına çift tıklayın.
+   - Bilgisayarınızda Node.js yoksa *"kurulsun mu?"* diye sorar, **E** tuşuna basıp kurabilirsiniz.
+   - Masaüstünüze **Tez Ofisi** simgesi ekler ve uygulamayı kendi penceresinde açar.
+4. Bundan sonraki her seferde masaüstündeki **Tez Ofisi** simgesine tıklamanız yeterlidir.
+
+*(macOS veya Linux kullanıyorsanız: Node.js 18+ kurun, klasörde `sh uygulama/baslat.sh` çalıştırın ve tarayıcıdan `http://localhost:3737` adresini açın.)*
+
+---
+
+### 2. İlk Açılışta 3 Ayarı Yapın (Kurulum Ekranı)
+
+Uygulama ilk açıldığında **Kurulum** penceresi gelir (sonradan sağ üstteki **Kurulum** düğmesinden her zaman açabilirsiniz):
+
+![Kurulum ekranı](uygulama/gorseller/kurulum.png)
+
+#### Adım 1 — EVREN API Anahtarı *(Zorunlu)*
+Ekibin (Defne, Kerem, Selin, Murat, Elif, Can) çalışabilmesi için yerli yapay zekâ platformu **EVREN** anahtarına ihtiyaç vardır:
+1. [evren.ssyz.org.tr](https://evren.ssyz.org.tr/llm-inference) adresine girin ve **e-Devlet ile giriş** yapın.
+2. **LLM Çıkarımı** sayfasından **API Anahtarı Oluştur** düğmesine basın.
+3. Çıkan anahtarı (`evren_llm_...` ile başlar) kopyalayıp kurulum ekranındaki kutuya yapıştırın ve **Kaydet ve test et** deyin.
+4. Kullanım şartlarını onaylamanızı isterse ekranda açılan metni okuyup **Okudum, kabul ediyorum**'a basın.
+
+#### Adım 2 — Ana Beyin Bağlantısı *(İsteğe Bağlı — Claude veya Google/Gemini)*
+Uygulamayı kendi başına da kullanabilirsiniz; ama isterseniz dışarıdaki bir yapay zekâyı (Claude veya Google Gemini) ofisin **baş editörü ("Ana Beyin")** olarak bağlayabilirsiniz:
+- **Claude'unuz yoksa (ücretsiz Google hesabıyla):**
+  - Bilgisayarınızda **Google Antigravity** kuruluysa **Antigravity'ye bağla** düğmesine basın, ardından Antigravity'yi yenileyin/yeniden açın.
+  - Terminalde **Gemini CLI** kullanıyorsanız **Gemini CLI'ya bağla** düğmesine basın, terminalde `gemini` yazıp başlatın.
+- **Claude masaüstü uygulamanız varsa:** **Claude'a bağla** düğmesine basın; Claude'u tamamen kapatıp (Görev Yöneticisi'nden tüm Claude işlemlerini sonlandırarak) yeniden açın.
+- Bağlantı kurulduğunda ekranda yeşil **`✓ Bağlandı`** yazar.
+
+#### Adım 3 — Profilinizi Seçin *(Önerilir)*
+**Rolünüz** (Lisans, Yüksek lisans, Doktora, Doçentlik, Profesörlük, Danışman, Araştırmacı), **Belge türü** (Tez, Makale, Proje önerisi, Doçentlik dosyası, Hakem raporu vb.), **Alan** ve **Atıf stili** (APA 7, IEEE, Chicago vb.) seçeneklerini işaretleyip **Profili kaydet**'e basın.
+
+---
+
+## Ekranı Tanıyalım: Ofiste Kim Ne İş Yapar?
+
+![Tez Ofisi nasıl çalışır](uygulama/gorseller/nasil-calisir.png)
+
+| Kişi | Görevi (Günlük Dille) |
+|---|---|
+| **Defne** *(Koordinatör)* | Sizinle sohbet eden ekip lideri. Mesajınızı anlar, işi ekibe dağıtır ve sonuçları toparlayıp size geri döner. |
+| **Kerem** *(Literatür)* | Yüklediğiniz makaleleri ve PDF'leri özetler, internetten gerçek yayın arar, notlarınızdan paragraf planı çıkarır. |
+| **Selin** *(Yöntem)* | Araştırma deseni, örneklem sayısı, anket/deney düzeneği ve geçerlik-güvenirlik konusunda seçenekler sunar. |
+| **Murat** *(Hakem)* | Çalışmanızı tez jürisi, dergi hakemi ya da doçentlik/proje paneli gözüyle eleştirir; gelebilecek soruları söyler. |
+| **Elif** *(Dil & Üslup)* | Yazım/noktalama hatalarını, çok uzun cümleleri ve gereksiz tekrarları bulur; 50 üzerinden üslup puanı verir. |
+| **Can** *(Atıf Denetçi)* | Metin içi atıflarla kaynakçayı karşılaştırır; eksik/fazla kaynakları ve seçtiğiniz stile (APA 7, IEEE…) uymayan yerleri gösterir. |
+| **Ana Beyin** *(İsteğe bağlı)* | Bağladığınız Claude, Antigravity veya Gemini CLI ekibi yönetip dışarıdan görev verebilir. |
+
+### Ofis Görünümü ve Sade Görünüm
+Sağ üstteki **Ofis / Sade** düğmesiyle iki görünüm arasında geçebilirsiniz:
+- **Ofis:** Ekibin masalarda çalışmasını, kütüphaneye gidişini ve toplantı yapmasını piksel ofiste canlı izlersiniz.
+- **Sade:** Uzun raporları, geliştirme planlarını ve yazışmaları beyaz sayfada rahatça okumak içindir.
 
 ![Sade görünüm](uygulama/gorseller/sade-gorunum.png)
 
 ---
 
-## Kurulum (Windows)
+## Tüm Özellikler Nasıl Kullanılır? (Kullanım Kılavuzu)
 
-1. Sayfanın üstündeki yeşil **Code** düğmesinden **Download ZIP**'i seçin ve ZIP'i istediğiniz bir klasöre çıkarın (Git ile klonladıysanız da aynı şekilde çalışır ve güncelleme alır).
-2. Klasördeki **`Tez Ofisi.bat`** dosyasına çift tıklayın.
-   - Bilgisayarda Node.js yoksa otomatik kurulumu önerir.
-   - Masaüstüne ve Başlat menüsüne **Tez Ofisi** simgesini ekler ve uygulamayı kendi penceresinde açar.
-3. Sonraki kullanımlarda masaüstündeki **Tez Ofisi** simgesine tıklamanız yeterlidir.
+### 1. Dosya Gönderip Soru Sormak ve Word (`.docx`) Dosyası Almak
 
-İlk açılışta **Kurulum** penceresi açılır:
-
-![Kurulum ekranı](uygulama/gorseller/kurulum.png)
-
-| Adım | Ne yapılır |
-|---|---|
-| **1. EVREN API anahtarı** *(zorunlu)* | [evren.ssyz.org.tr](https://evren.ssyz.org.tr/llm-inference) → **e-Devlet ile giriş** → *LLM Çıkarımı* → *API Anahtarı Oluştur*. Anahtarı yapıştırıp **Kaydet ve test et**'e basın. EVREN kullanım şartlarını sorarsa ekrandan okuyup onaylayabilirsiniz. |
-| **2. Ana Beyin bağlantısı** *(isteğe bağlı)* | Claude'u olmayanlar **Google Antigravity** veya **Gemini CLI** düğmesiyle ücretsiz Google hesaplarını bağlayabilir; Claude kullanıcıları **Claude'a bağla** düğmesini kullanır. İlgili uygulama açılıp bağlandığında ekranda **✓ Bağlandı** görünür. |
-| **3. Profil** *(önerilir)* | Akademik rolünüzü, belge türünüzü, alanınızı ve atıf stilinizi seçip kaydedin. Bkz. [Kimler için?](#kimler-için) |
-| **4–5. Node.js ve Sürüm** | Node.js sürümünü ve GitHub üzerinden güncel olup olmadığınızı gösterir. |
-
-**macOS / Linux:** Node.js 18+ kurun, klasörde `sh uygulama/baslat.sh` çalıştırın ve tarayıcıda `http://localhost:3737` adresini açın.
+En hızlı kullanım şekli sağ alttaki sohbet kutusudur:
+1. İnceletmek istediğiniz dosyayı (`.docx`, `.pdf`, `.txt`, `.md`) doğrudan **sohbet yazma kutusunun üzerine sürükleyin** ya da **`📎 Dosya`** düğmesine basıp seçin.
+2. Kutuya ne yapılmasını istediğinizi yazın. Örnekler:
+   - *"Bu makaleyi özetle ve ana bulgularını çıkar"*
+   - *"Eklediğim tezin giriş bölümünü jüri gözüyle eleştir"*
+   - *"Uzun cümleleri ve anlatım bozukluklarını bul"*
+3. **`Enter`** tuşuna basarak gönderin. *(Alt satıra geçmek isterseniz `Shift + Enter` kullanın.)*
+4. Kutunun yanındaki **`Word (.docx)`** işareti açık olduğu için ekip işini bitirdiğinde yanıtın altında **`📥 Word (.docx) indir`** düğmesi çıkar. Tıkladığınızda bütün çalışma sonucu bilgisayarınıza Word dosyası olarak iner.
 
 ---
 
-## Ekip Nasıl Çalışır?
+### 2. PDF ve Taranmış (Resimli) PDF Dosyalarını Okutmak
 
-![Tez Ofisi nasıl çalışır](uygulama/gorseller/nasil-calisir.png)
-
-| Ajan | Görevi |
-|---|---|
-| **Defne** · Koordinatör | Mesajınızı anlar, işi ekibe paylaştırır, raporları toplayıp size soru ve sonraki somut adımla döner |
-| **Kerem** · Literatür | Kaynakları (`.docx`, `.pdf`, `.txt`, `.md`) özetler, ortak bulguları ve boşlukları çıkarır; gerektiğinde canlı veri tabanlarından gerçek yayın arar, sentez tablosu ve paragraf planı hazırlar |
-| **Selin** · Yöntem | Araştırma deseni, örneklem, veri toplama ve geçerlik-güvenirlik seçeneklerini artı-eksileriyle sunar |
-| **Murat** · Hakem | Belgenizi türüne göre tez jürisi, dergi hakemi, proje panelisti veya doçentlik jürisi gözüyle değerlendirir |
-| **Elif** · Dil & Üslup | Anlatım bozukluklarını, 25 kelimeyi aşan cümleleri, klişeleri ve dolgu ifadeleri işaretler; 50 puan üzerinden üslup değerlendirmesi verir (metni yeniden yazmaz) |
-| **Can** · Atıf | Seçilen stile göre metin içi atıf–kaynakça tutarlılığını denetler; şüpheli künyeleri ve DOI'leri Crossref/OpenAlex üzerinden doğrular |
-| **Ana Beyin** *(Claude / Antigravity / Gemini CLI)* | İsteğe bağlı olarak harici sohbetinizden bağlanır ve ekibi yönetir |
-
----
-
-## Kullanım
-
-### 1. Dosyalarınızı yükleyin ve PDF'leri taratın
-**Dosyalar** sekmesine kaynak makalelerinizi (`kaynaklar`), taslaklarınızı (`taslak`) ve ham notlarınızı (`notlarım`) sürükleyin (`.docx`, `.pdf`, `.txt`, `.md`).
-- Metin tabanlı PDF'ler anında okunur.
-- Taranmış (resim) PDF'ler otomatik algılanıp yerel Türkçe OCR ile çözülür; isterseniz dosya yanındaki **OCR / Tara** veya önizleme penceresindeki **Görsel YZ ile tara** düğmesini kullanabilirsiniz.
+Tez Ofisi hem normal PDF'leri hem de tarayıcıdan/telefon kamerasından geçmiş (üzerindeki yazı fareyle seçilemeyen) PDF'leri okuyabilir:
 
 ![Dosyalar sekmesi](uygulama/gorseller/dosyalar.png)
 
-### 2. Canlı literatür taraması ve künye doğrulama yapın
-**Tarama** sekmesinde konu veya anahtar kelime girip **OpenAlex, Crossref, PubMed ve arXiv** üzerinde arama yapabilirsiniz.
-- Özetleri ve atıf sayılarını inceleyin, beğendiğiniz yayınları işaretleyip **Seçilenleri kaynaklara kaydet** düğmesiyle doğrudan `kaynaklar/` klasörüne aktarın.
-- Alt bölümdeki **Künye / DOI doğrulama** kutusuna elinizdeki bir atıfı veya DOI'yi yapıştırıp kaynağın gerçekliğini kontrol edin.
+1. Sağ üstteki **Dosyalar** sekmesine geçin.
+2. Yukarıdan dosyanın nereye gideceğini seçin:
+   - **`kaynaklar`:** Okutacağınız makaleler, kitap bölümleri, referans PDF'ler.
+   - **`taslak`:** Kendi yazdığınız tez, makale, ödev veya dosya.
+   - **`notlarım`:** Kendi aldığınız dağınık ham notlar.
+3. Dosyaları kesikli alana sürükleyip bırakın.
+4. **Normal PDF** ise hemen okunur. **Taranmış (resimli) PDF** ise uygulama bunu otomatik anlar ve Windows'un dahili Türkçe okuyucusuyla (OCR) yazıya döker.
+5. Eğer taranmış PDF'te karmaşık tablolar, formüller varsa ya da okuma yetersiz gelirse:
+   - Dosya adının yanındaki **`OCR / Tara`** düğmesine basabilir, ya da
+   - Dosyanın üzerine tıklayıp açılan pencerede **`Görsel YZ ile tara`** düğmesini kullanabilirsiniz *(EVREN görsel yapay zekâ modeliyle sayfaları tek tek okur).*
 
-![Tarama sekmesi](uygulama/gorseller/tarama.png)
-
-### 3. Sohbette ekibe görev verin
-**Sohbet** sekmesinde Defne'ye ne istediğinizi yazın:
-- *"taslak/giris.pdf dosyamı jüri gözüyle inceleyin"*
-- *"kaynaklar/ içindeki çalışmalardan bir literatür tablosu çıkarın"*
-- *"Doçentlik dosyamın yayın ve atıf tutarlılığını değerlendirin"*
-
-Defne ekibi toplantı masasında toplar; her ajanın başının üstünde o an ne yaptığı canlı görünür ve ayrıntılı notlar `calisma/notlar/` klasörüne kaydedilir.
-
-![Ekip bir isteği işliyor](uygulama/gorseller/ekip-calisiyor.png)
-
-### 4. Notlarınızdan sentez tablosu, paragraf planı ve kontrollü taslak
-1. Ham notlarınızı **notlarım**, kaynak özetlerinizi **kaynaklar** klasörüne bırakın.
-2. **Dosyalar** sekmesinde ilgili bölümü seçip **Plan çıkar**'a basın. Kerem iki bölüm hazırlar (`calisma/notlar/paragraf-plani-<bölüm>.md`):
-   - **Sentez tablosu:** Her tema için sizin notunuz, destekleyen/çelişen kaynaklar ve kanıt durumu.
-   - **Paragraf planı:** Her paragraf için ana iddia, dayanak, geçiş bağı ve eksikler.
-3. Paragrafları bu plana göre kendiniz yazabilir ya da isterseniz **Metne dök** düğmesiyle (veya sohbette *"planı metne dök"* yazarak) Kerem'in plandaki maddelere dayalı ilk taslağı (`notlar/taslak-*.md`) çıkarmasını isteyebilirsiniz. Dayanağı eksik noktalar `[YAZAR: …]` olarak bırakılır.
-
-### 5. Belgenin tamamını analiz ettirme
-Tezinizi, makalenizi ya da dosyanızı **taslak** klasörüne yükleyip **Analiz et**'e basın. Ekip belgeyi bölümlere ayırır, her bölümü paralel özetler, tezin haritasını çıkarır, uzman raporlarını üretir ve Defne öncelikli bir geliştirme planı hazırlar. Aynı dosya adıyla yeni sürüm yüklediğinizde eskisi `eski-surumler/` altında yedeklenir.
-
-### 6. Ana Beyin olarak Antigravity, Gemini CLI veya Claude
-Kurulum ekranından **Google Antigravity**, **Gemini CLI** ya da **Claude Desktop** bağladığınızda kendi sohbetinizden doğrudan ekibi yönetebilirsiniz:
-- Ana Beyin PDF/DOCX dosyalarını bölüm bölüm okur, canlı literatür taraması yapar, ajanlara paralel görev verir ve sonuçları panelde özetler.
-- İsteğinizin başına veya sonuna **"çalışma yap"** yazdığınızda tüm süreç Tez Ofisi sohbetinde de görünür. Bu bağlantı EVREN token kotanızı kullanmaz.
-
-![Ana Beyin görev dağıtıyor](uygulama/gorseller/claude-ana-beyin.png)
+> **Her notu Word'e çevirebilirsiniz:** **Dosyalar** sekmesinde ekip notlarının yanındaki **`Word`** düğmesine (veya `Word çıktıları` altındaki **`İndir`** düğmesine) tıklayarak istediğiniz dosyayı Word (`.docx`) olarak indirebilirsiniz.
 
 ---
 
-## Güncelleme
+### 3. Tezin veya Makalenin Tamamını Tek Tıkla Analiz Ettirmek (`Analiz et`)
 
-Yeni sürümler uygulama açılırken **kendiliğinden** yüklenir. Uygulama açıkken yeni sürüm çıkarsa üst çubukta **Güncellemeyi yükle** düğmesi görünür.
-- ZIP ile kurduysanız uygulama yeni sürümü GitHub'dan kendisi indirir; Git ile klonladıysanız `git pull` ile çeker.
-- Güncelleme yalnızca uygulama kodunu yeniler; **EVREN anahtarınıza (`config.json`) ve çalışmalarınıza (`calisma/`) hiçbir zaman dokunmaz.**
+Uzun bir teziniz, makaleniz ya da doçentlik dosyanız varsa:
+1. Dosyayı **`taslak`** klasörüne yükleyin (`.docx`, `.pdf`, `.txt` veya `.md`).
+2. **Dosyalar** sekmesinde dosyanın sağında çıkan sarı **`Analiz et`** düğmesine basın.
+3. Ekip belgeyi başlıklarına göre bölümlere ayırır, her bölümü paralel okur ve size şunları hazırlar:
+   - **Bölüm özetleri** (`calisma/notlar/...-bolum-ozetleri.md`)
+   - **Tez haritası** (`calisma/notlar/...-tez-haritasi.md`)
+   - **5 uzmanın ayrı inceleme raporu** (`...-gelistirme-hakem.md`, `yontem`, `literatur`, `editor`, `apa`)
+   - **Öncelikli Geliştirme Planı** (hem panelde hem de indirilebilir **Word `.docx`** olarak!)
+4. Aynı dosya adıyla yeni bir sürüm yüklediğinizde eski dosyanız silinmez, `taslak/eski-surumler/` içine yedeklenir.
 
-## Gizlilik
+---
 
-- Herkes **kendi** EVREN anahtarını ve **kendi** Claude/Google hesabını kullanır.
-- Anahtarınız `config.json` dosyasında, çalışmalarınız, PDF önbelleğiniz ve notlarınız `calisma/` klasöründe yalnızca kendi bilgisayarınızda tutulur; `.gitignore` içindedir ve GitHub'a gönderilmez.
-- Tez Ofisi; EVREN, seçtiğiniz akademik veri tabanları (OpenAlex, Crossref, PubMed, arXiv) ve bağladıysanız kendi Ana Beyin istemciniz dışında hiçbir yere veri göndermez. Güncelleme denetimi yalnızca GitHub'dan sürüm bilgisi alır.
+### 4. İnternetten Gerçek Makale Taramak ve Kaynak Doğrulamak (`Tarama` Sekmesi)
 
-## Klasör yapısı
+Kafadan uydurma kaynak riskini sıfırlamak için gerçek akademik veri tabanlarını kullanabilirsiniz:
 
-```
-Tez Ofisi.bat      ← kurar ve açar
+![Tarama sekmesi](uygulama/gorseller/tarama.png)
+
+1. Üstteki **`Tarama`** sekmesine geçin.
+2. Arama kutusuna konuyu yazın (Türkçe veya İngilizce), isterseniz yıl aralığı (`2020` – `2026`) ve veri tabanlarını (**OpenAlex, Crossref, PubMed, arXiv**) seçip **`Tara`** düğmesine basın.
+3. Gelen yayınların özetini, atıf sayısını, DOI bağlantısını ve varsa **Açık PDF** bağlantısını inceleyin.
+4. İşinize yarayan yayınların yanındaki kutucuğu işaretleyip **`Seçilenleri kaynaklara kaydet`** düğmesine basın; seçtikleriniz otomatik atıf künyesiyle doğrudan `kaynaklar/` klasörüne eklenir.
+5. **Künye / DOI Doğrulama:** Alttaki kutuya elinizdeki bir DOI numarasını (ör. `10.1038/...`) veya bir kaynakça satırını yapıştırıp **`Doğrula`**'ya basarsanız o yayının gerçekten var olup olmadığını kontrol eder.
+
+---
+
+### 5. Dağınık Notlardan Paragraf Planı ve İlk Taslak Çıkarmak
+
+*"Elimde notlar ve makaleler var ama nereden başlayıp nasıl sıraya koyacağımı bilmiyorum"* diyorsanız:
+1. Ham notlarınızı **`notlarım`**, makalelerinizi **`kaynaklar`** klasörüne bırakın.
+2. **Dosyalar** sekmesinde **"Notlarımdan paragraf planı"** kutusundan bölümü seçip (ör. *Giriş*, *Yöntem*, *Belgenin tamamı*) **`Plan çıkar`** düğmesine basın.
+3. Kerem size iki şey hazırlar (hem not hem Word olarak):
+   - **Sentez tablosu:** Hangi fikrinizi hangi kaynak destekliyor, hangisi çelişiyor?
+   - **Paragraf planı:** 1. paragraf ne anlatacak, dayanağı ne, 2. paragrafa nasıl geçilecek, neresi eksik?
+4. Bu plana bakarak kendi cümlelerinizle yazabileceğiniz gibi, isterseniz aynı kutudan planı seçip **`Metne dök`** düğmesine basabilirsiniz *(ya da sohbete `"planı metne dök"` yazabilirsiniz)*. Kerem **yalnızca o plandaki maddelere ve kaynaklara dayanarak** ilk taslak paragrafları yazar; dayanağı eksik olan yerlere **`[YAZAR: …]`** diye not bırakır. Sonucu Word olarak indirip kendi üslubunuzla düzenleyebilirsiniz.
+
+---
+
+### 6. Ekibi Antigravity, Gemini CLI veya Claude Üzerinden Yönetmek
+
+Kurulum ekranından **Google Antigravity**, **Gemini CLI** veya **Claude Desktop** bağladıysanız:
+
+![Ana Beyin görev dağıtıyor](uygulama/gorseller/claude-ana-beyin.png)
+
+1. Doğrudan o uygulamanın sohbetine isteğinizi yazın (ör. *"taslak/tezim.pdf dosyamı incele ve Word raporu hazırla"*).
+2. İsteğinizin başına veya sonuna **`çalışma yap`** eklerseniz, Ana Beyin ekibi piksel ofiste canlı toplayarak görevleri dağıtır ve tüm süreci Tez Ofisi ekranında da görürsünüz.
+3. Ana Beyin kendi kotanızı (EVREN tokenınızı) harcamadan belgeleri bölüm bölüm okuyup literatür tarayabilir.
+
+---
+
+## Sık Sorulan Sorular
+
+- **Oluşturulan Word dosyalarını nerede bulurum?**  
+  Sohbet yanıtının hemen altındaki **`📥 Word (.docx) indir`** düğmesine tıklayarak direkt indirebilirsiniz. Tüm Word dosyaları ayrıca **Dosyalar → Word çıktıları** (`calisma/word/`) klasöründe saklanır.
+- **Taranmış PDF yükledim ama yazılar okunmadı, ne yapmalıyım?**  
+  Dosyalar sekmesinde PDF'in üzerine tıklayın ve açılan pencerenin üstündeki **`Görsel YZ ile tara`** düğmesine basın.
+- **Uygulama internete veya başkasına benim tezimi gönderir mi?**  
+  Hayır. API anahtarınız `config.json` dosyasında, bütün tez/not/Word dosyalarınız `calisma/` klasöründe yalnızca kendi bilgisayarınızda tutulur. Uygulama yalnızca EVREN, seçtiğiniz akademik tarama servisleri (OpenAlex/Crossref/PubMed/arXiv) ve bağladıysanız kendi Ana Beyin uygulamanızla iletişim kurar.
+- **Yeni güncelleme çıkınca nasıl yüklenir?**  
+  Uygulama açılırken GitHub'dan yeni sürümü kendiliğinden kontrol edip yükler; açıkken güncelleme gelirse üstte **`Güncellemeyi yükle`** düğmesi çıkar. Güncelleme sırasında ayarlarınız (`config.json`) ve çalışmalarınız (`calisma/`) asla silinmez.
+
+---
+
+## Klasör Yapısı (Merak Edenler İçin)
+
+```text
+Tez Ofisi.bat      ← Windows'ta kurar ve başlatır
 README.md, LICENSE
-uygulama/          ← uygulamanın kodu (güncellemeyle yenilenir)
-config.json        ← ayarlarınız ve API anahtarınız (ilk açılışta oluşur, yerel)
-calisma/           ← notlarım, kaynaklar, taslaklar ve ekibin notları (yerel)
+uygulama/          ← Uygulamanın program dosyaları (güncellemeyle yenilenir)
+config.json        ← Ayarlarınız ve API anahtarınız (sadece bilgisayarınızda)
+calisma/           ← notlarım, kaynaklar, taslaklar, ekip notları ve word/ çıktıları
 ```
 
-Ayarlar `config.json` içinden de düzenlenebilir: `"otoKapanDakika"` (pencere kapalıyken kaç dakika sonra kapanacağı; `0` = hiç), `"mock": true` (anahtarsız deneme modu), `"port"`.
+İleri düzey ayarlar için `config.json` içinden `"otoKapanDakika"` (pencere kapalıyken kapanma süresi), `"mock": true` (anahtarsız deneme modu) veya `"port"` değiştirilebilir.
 
 ---
 

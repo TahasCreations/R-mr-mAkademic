@@ -73,6 +73,7 @@ const TOOLS = [
   { name: "gorev_bekle", description: "Görevlerin bitmesini en fazla bekle_sn saniye bekler ve durumlarını/raporlarını döndürür.", inputSchema: { type: "object", properties: { idler: { type: "array", items: { type: "string" } }, bekle_sn: { type: "number", description: "0-50 (varsayılan 45)" } }, required: ["idler"] } },
   { name: "tez_analizi_baslat", description: "Panelin tam tez analizi akışını başlatır (.docx, .pdf, .txt, .md). Uzun sürer; ilerlemeyi ofis_durumu ile izle.", inputSchema: { type: "object", properties: { yol: { type: "string", description: "taslak/ altındaki tez dosyası" } }, required: ["yol"] } },
   { name: "not_yaz", description: "notlar/ klasörüne Markdown not yazar (senin sentezlerin, planların).", inputSchema: { type: "object", properties: { yol: { type: "string", description: "notlar/... .md" }, icerik: { type: "string" } }, required: ["yol", "icerik"] } },
+  { name: "word_olustur", description: "Markdown içeriğinden veya çalışma klasöründeki bir .md/.txt nottan biçimlendirilmiş Word (.docx) dosyası oluşturup word/ klasörüne kaydeder.", inputSchema: { type: "object", properties: { ad: { type: "string", description: "Oluşturulacak .docx dosya adı (ör. giris-inceleme-raporu)" }, icerik: { type: "string", description: "Markdown metin (yol verilmezse zorunlu)" }, yol: { type: "string", description: "İsteğe bağlı: dönüştürülecek mevcut dosya yolu (ör. notlar/taslak-giris.md)" } }, required: ["ad"] } },
   { name: "gorevimi_yaz", description: "Ofiste senin (Ana Beyin) başının üstünde görünen görev özetini ayarlar; iş bitince boş metinle temizle.", inputSchema: { type: "object", properties: { ozet: { type: "string" } }, required: ["ozet"] } },
   { name: "sentez_plani", description: "Kerem'e, yazarın notlarım/ ve kaynaklar/ klasörlerinden seçilen bölüm için sentez tablosu ve paragraf planı çıkarttırır; sonuç notlar/paragraf-plani-*.md dosyasına yazılır.", inputSchema: { type: "object", properties: { bolum: { type: "string", enum: ["Giriş", "Literatür / kuramsal çerçeve", "Yöntem", "Bulgular", "Tartışma", "Sonuç ve öneriler", "Belgenin tamamı"] } }, required: ["bolum"] } },
   { name: "plani_metne_dok", description: "YALNIZCA yazar açıkça 'planı metne dök' ya da 'taslağı yaz' dediğinde: Kerem, notlar/paragraf-plani-*.md planından ilk taslak paragrafları yazar; sonuç notlar/taslak-<bölüm>.md dosyasına kaydedilir.", inputSchema: { type: "object", properties: { yazar_istegi: { type: "string" }, plan: { type: "string" } }, required: ["yazar_istegi"] } },
@@ -189,6 +190,10 @@ async function cagir(ad, a) {
     return "Tez analizi başladı. İlerlemeyi ofis_durumu ile izle; bitince notlar/ altında tez haritası, uzman notları ve geliştirme planı olur.";
   }
   if (ad === "not_yaz") { const v = await istek("/api/not", { yol: a.yol, icerik: a.icerik }); return "Kaydedildi: " + v.yol; }
+  if (ad === "word_olustur") {
+    const v = await istek("/api/word", { ad: a.ad, icerik: a.icerik, yol: a.yol, kaydet: true });
+    return `Word dosyası oluşturuldu: ${v.yol} (indirme: ${v.indirmeUrl})`;
+  }
   if (ad === "sentez_plani") { const v = await istek("/api/sentez", { bolum: a.bolum }); if (v.hata) throw new Error(v.hata); return "Kerem sentez ve paragraf planına başladı (" + a.bolum + "). Sonuç notlar/paragraf-plani-*.md dosyasına yazılacak ve panelde görünecek."; }
   if (ad === "plani_metne_dok") {
     const v = await istek("/api/taslak", { yazar_istegi: a.yazar_istegi, plan: a.plan || undefined });

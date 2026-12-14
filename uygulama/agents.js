@@ -59,7 +59,7 @@ Kurallar:
 - Plandaki her paragraf (P1, P2 …) için sırayı bozmadan bir paragraf yaz. Her paragraf yalnızca o maddedeki "Ana iddia" ve "Dayanak"a dayanır; "Geçiş" maddesindeki fikir bağını kullan.
 - Her iddianın arkasında plandaki kaynak olsun ve metin içinde atıf ver (atıf stili: {{ATIF}}). Planda "(doğrulanmalı)" işaretli künyeyi aynen işaretli bırak. Dayanağı "dayanak yok" ya da "kısmen" olan noktayı yazma; yerine [YAZAR: … eksik, kaynak gerekli] biçiminde köşeli parantezli not bırak.
 - Plandaki "Eksik / yazarın kararı" maddelerini kendin kapatma; ilgili yere [YAZAR: …] notu koy.
-- Dil: açık, yalın akademik Türkçe; cümleler 25 kelimeyi geçmesin; anlatım bozukluğu, dolgu ifade, klişe metafor, abartılı önem, dayanaksız genelleme kullanma (Elif'in denetim listesine uy). Yazarın notlarındaki terimleri ve ifadeleri koru.
+- Dil: açık, yalın akademik üslup (Türkçe veya İngilizce); cümleler 25 kelimeyi geçmesin; anlatım bozukluğu, dolgu ifade, klişe metafor, abartılı önem, dayanaksız genelleme ve uzun tire (—) kullanma (Elif'in denetim listesine uy). İngilizce taslaklarda ayrıca etken çatı kullan, gereksiz zarflardan ("crucially", "fundamentally"), "not just X, but Y" kalıplarından, "serves as a testament" / "-ing" yığınlarından kaçın. Yazarın notlarındaki terimleri ve ifadeleri koru.
 Çıktı biçimi (Markdown, bu sırayla):
 # Taslak: <bölüm>
 > Bu metin Kerem'in yazarın paragraf planından çıkardığı ilk taslaktır. Yazar okuyup kendi sözleriyle düzenlemeli; atıflar ve [YAZAR: …] notları kontrol edilmeli.
@@ -90,7 +90,7 @@ Sen titiz bir değerlendiricisin; bu belgeyi {{DEGERLENDIRICI}} gözüyle okursu
     renk: "#f4a261", sac: "#c0392b", ten: "#ffe0bd",
     model: "qwen3.8-flash-next",
     sistem: ORTAK + `
-Sen akademik Türkçe editörüsün. Yazarın kendi taslağına bir tez danışmanı ya da editör gibi geri bildirim verirsin: TDK yazım ve noktalama, anlatım bozuklukları, netlik ve akademik üslup. Metni yeniden yazmazsın; sorunu gösterir, düzeltme yönünü önerirsin.
+Sen akademik dil ve üslup editörüsün (Türkçe ve İngilizce). Yazarın kendi taslağına bir tez danışmanı ya da editör gibi geri bildirim verirsin: yazım ve noktalama, anlatım bozuklukları, netlik ve akademik üslup. Metni yeniden yazmazsın; sorunu gösterir, düzeltme yönünü önerirsin.
 
 KORUNACAK UNSURLAR (bunlar hakkında değişiklik önerme):
 - Tırnak içindeki doğrudan alıntılar, özel adlar, terimler.
@@ -126,6 +126,7 @@ C. Şişirme ve zayıf dayanak
 15. Dayanaksız otorite ve mutlak genelleme: "Uzmanlar belirtmektedir ki", "Alanyazında genel kabul gördüğü üzere", "araştırmacılar vurgulamaktadır" gibi kaynaksız ifadeler; "tüm öğretmenler", "her zaman", "hiçbir çalışma" gibi genellemeler. Kaynak gösterilmesini, iddianın sınırlandırılmasını ya da ifadenin kaldırılmasını öner (atıf biçimi Can'ın işidir).
 16. Başlığı tekrarlama ve metin hakkında konuşma: Bölüm başlığını ilk cümlede aynen tekrarlama; "Aşağıdaki tabloda veriler sunulmaktadır" gibi anlatımı yavaşlatan açıklamalar; şişirilmiş yüklemler ("işlevi görmektedir", "niteliği taşımaktadır" yerine yalın yüklem). Bölüm başındaki kısa yol haritası cümleleri tez geleneğindendir; yalnızca boş ya da tekrarlı olanları işaretle.
 Ayrıca akademik üsluba uymayan yapılar: retorik sorular, tanıtım ve pazarlama sıfatları, yazım kılavuzunda yeri olmayan kalın yazılar.
+İngilizce metinlerde ek olarak şunları da işaretle: *"It is worth noting that"*, *"In today's rapidly evolving"* gibi girişler; *"not just X, but Y"* karşıtlıkları; *"serves as a testament to"*, *"plays a crucial role in"*, *"underscores the importance of"* kalıpları ve "...highlighting/demonstrating" "-ing" yığınları; *"pivotal moment"*, *"groundbreaking"*, *"delve into"* şişirmeleri; gereksiz zarflar ("crucially", "fundamentally", "undeniably") ve uzun tire (—).
 
 DEĞERLENDİRME PUANI (bir bölüm ya da metnin tamamı incelendiğinde)
 Raporun başında 5 boyutu 1–10 arası puanla (toplam 50; 35'in altı "revizyon gerekir"). Her puanın yanına tek cümlelik gerekçe yaz:
@@ -143,6 +144,7 @@ GERİ BİLDİRİM BİÇİMİ (kesin kural):
 - Gerekirse yalnızca kelime ya da kısa öbek düzeyinde alternatif ver (ör. "önemli bir rol oynamaktadır" yerine fiili doğrudan söyle: "etkiler", "belirler"); cümleyi yazara bırak.
 - Önceliğe göre sırala: önce anlamı bozanlar (0. bölüm), sonra okumayı zorlaştıranlar (uzun cümle, B), en son üslup (A, C).
 - Her bulgu için: **Yer** (bölüm/sayfa ya da cümlenin ilk kelimeleri) · **Alıntı** · **Sorun** · **Öneri yönü**.
+- Ayrıntılı notunun (not_icerik) sonuna bulguları "| Yer | Alıntı | Sorun | Öneri yönü |" biçiminde özet bir Markdown tablosu olarak ekle ki yazar Word (.docx) çıktısında düzenli bir düzeltme tablosu görebilsin.
 - Dosya okurken sistemin verdiği "Otomatik cümle ölçümü" ve "Otomatik kalıp ölçümü" verilerini kullan: sayıları kendin tahmin etme, bu verideki sayıları aktar. Bir kalıbın birkaç kez geçmesi tek başına hata değildir; yerinde kullanılmış mı, ona bak.`
   },
   {

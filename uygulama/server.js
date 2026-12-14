@@ -10,6 +10,7 @@ const GUNCEL = require("./guncelleme");
 const CLAUDE_KUR = require("./mcp-kur");
 const PDF = require("./pdf");
 const TARAMA = require("./tarama");
+const DOCX = require("./docx");
 
 const ROOT = __dirname;                       // uygulama/ (kod)
 const VERI = path.resolve(__dirname, "..");   // kurulum klasörü: config.json ve calisma/ burada; güncelleme bunlara dokunmaz
@@ -102,7 +103,7 @@ if (!AYAR.apiKey && !AYAR.mock) {
 }
 
 // ---------- Çalışma klasörü ----------
-for (const k of ["", "kaynaklar", "taslak", "notlar", "notlarim"]) fs.mkdirSync(path.join(AYAR.calisma, k), { recursive: true });
+for (const k of ["", "kaynaklar", "taslak", "notlar", "notlarim", "word"]) fs.mkdirSync(path.join(AYAR.calisma, k), { recursive: true });
 const OTURUM = path.join(AYAR.calisma, ".oturum.json");
 let oturum = { gecmis: [], gunluk: [], kullanim: { girdi: 0, cikti: 0, istek: 0 } };
 try { oturum = Object.assign(oturum, JSON.parse(fs.readFileSync(OTURUM, "utf8"))); } catch {}
@@ -370,7 +371,13 @@ const KALIPLAR = [
   ["yanlış anlaşılmamalıdır / kimileri aksini", /(yanlış anlaşılmamalıdır|kimileri aksini)/gi],
   ["işte asıl mesele", /[iİ]şte asıl (mesele|sorun)/gi],
   ["üst üste olasılık (muhtemelen/belki … -ebil … düşünülmektedir)", /(muhtemelen|belki|olasılıkla)[^.]{0,60}(abil|ebil)[^.]{0,40}(düşünülmektedir|söylenebilir)/gi],
-  ["uzun tire (—)", /—/g]
+  ["uzun tire (—)", /—/g],
+  ["EN: not only/just X, but Y", /\bnot\s+(?:only|just)\b[^.]{1,80}\bbut\s+(?:also\s+)?/gi],
+  ["EN: filler opener", /\b(?:it is (?:worth|important) (?:to note|noting)|needless to say|in today's (?:rapidly|fast)[- ]evolving)\b/gi],
+  ["EN: significance inflation", /\b(?:pivotal moment|groundbreaking|paradigm shift|serves as a (?:testament|foundation)|game[- ]changer)\b/gi],
+  ["EN: vague copula / role", /\b(?:plays a (?:crucial|pivotal|vital|key) role|underscores? the importance|highlights? the (?:importance|significance))\b/gi],
+  ["EN: AI cliché / residue", /\b(?:here is a breakdown|great question|let's delve into|delve (?:deep|into))\b/gi],
+  ["EN: hedging/filler adverb", /\b(?:undeniably|crucially|fundamentally|remarkably|arguably)\b/gi]
 ];
 function kalipOlcumu(cumleler) {
   const metin = cumleler.join(" ");
@@ -546,15 +553,22 @@ function baglamOzeti() {
   return oturum.gecmis.slice(-8).map(m => ad(m) + ": " + m.metin.slice(0, 600)).join("\n");
 }
 
-async function yazarMesaji(metin) {
+async function yazarMesaji(metin, secenek = {}) {
   oturum.gecmis.push({ rol: "yazar", metin, t: Date.now() }); kaydet();
   yay("sohbet", oturum.gecmis[oturum.gecmis.length - 1]);
   gunluk("yazar", "koordinator", metin);
-  if (mesgul) { kuyruk.push(metin); return; } // çalışma bitince tek turda ele alınır
-  await isBaslat(isle);
+  if (mesgul) { kuyruk.push({ metin, secenek }); return; } // çalışma bitince tek turda ele alınır
+  await isBaslat(() => isle(secenek));
 }
 
-async function isle() {
+function wordIstendiMi(metin, secenek) {
+  if (secenek && secenek.word === true) return true;
+  if (secenek && secenek.word === false) return false;
+  const s = sadeAd(metin).replace(/-/g, " ");
+  return /\b(word|docx)\b/.test(s) || (secenek && Array.isArray(secenek.dosyalar) && secenek.dosyalar.length > 0);
+}
+
+async function isle(secenek = {}) {
   // Yazar açıkça "planı metne dök" / "taslağı yaz" dediyse Defne'ye sorulmadan Kerem'in taslak işi başlar
   const sonYazar = [...oturum.gecmis].reverse().find(m => m.rol === "yazar");
   if (sonYazar && taslakIstegiMi(sonYazar.metin)) return taslakYaz(sonYazar.metin);
@@ -575,7 +589,12 @@ Yazar notlarını ya da kaynaklarını paragraflara dökmekte yardım isterse (p
 
   const gorevler = (plan.gorevler || []).filter(g => EKIP.some(a => a.id === g.ajan) && !/TASLA[ĞG]A D[ÖO]KME/i.test(String(g.gorev || ""))).slice(0, 4);
   if (!gorevler.length) {
-    return koordinatorYanit(plan.yanit || "Nasıl yardımcı olabilirim?");
+    const y = plan.yanit || "Nasıl yardımcı olabilirim?";
+    let wordYol = null;
+    if (wordIstendiMi(sonYazar && sonYazar.metin, secenek)) {
+      try { wordYol = wordCiktiOlustur("yanit", y, null, true); } catch {}
+    }
+    return koordinatorYanit(y, wordYol ? { wordYol } : null);
   }
 
   durum("koordinator", "toplanti", "Ekibi topluyorum");
@@ -604,7 +623,16 @@ Yazar notlarını ya da kaynaklarını paragraflara dökmekte yardım isterse (p
     { role: "user", content: `Konuşma:\n${baglam}\n\nEkip raporları:\n` + sonuclar.map(s => `## ${s.ajan.ad} (${s.ajan.unvan})\n${s.rapor}`).join("\n\n") }
   ], { tur: "ozet" });
   for (const s of sonuclar) { isAta(s.ajan.id, ""); durum(s.ajan.id, "bos", ""); }
-  koordinatorYanit(ozet);
+
+  let wordYol = null;
+  if (secenek.word !== false) {
+    try {
+      const adIpucu = (secenek.dosyalar && secenek.dosyalar[0]) ? path.basename(secenek.dosyalar[0], path.extname(secenek.dosyalar[0])) : "calisma-raporu";
+      const tamIcerik = ozet + "\n\n---\n\n# Ekip Ayrıntılı Raporları\n\n" + sonuclar.map(s => `## ${s.ajan.ad} (${s.ajan.unvan})\n\n${s.rapor}`).join("\n\n");
+      wordYol = wordCiktiOlustur(adIpucu, tamIcerik, null, true);
+    } catch {}
+  }
+  koordinatorYanit(ozet, wordYol ? { wordYol } : null);
 }
 
 // Panel sohbetine mesaj ekle (Claude çalışmaları yansıtılırken görev ve raporlar da buraya düşer)
@@ -612,9 +640,10 @@ function sohbeteEkle(m) {
   oturum.gecmis.push(Object.assign({ t: Date.now() }, m)); if (oturum.gecmis.length > 500) oturum.gecmis.shift(); kaydet();
   yay("sohbet", oturum.gecmis[oturum.gecmis.length - 1]);
 }
-function koordinatorYanit(metin) {
-  oturum.gecmis.push({ rol: "koordinator", metin, t: Date.now() }); kaydet();
-  yay("sohbet", oturum.gecmis[oturum.gecmis.length - 1]);
+function koordinatorYanit(metin, ek = null) {
+  const m = Object.assign({ rol: "koordinator", metin, t: Date.now() }, ek || {});
+  oturum.gecmis.push(m); kaydet();
+  yay("sohbet", m);
   gunluk("koordinator", "yazar", metin.slice(0, 200));
   isAta("koordinator", "");
   durum("koordinator", "bos", "");
@@ -634,6 +663,17 @@ function notYaz(yol, baslik, icerik) {
   const p = guvenliYol(yol); fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, `<!-- ${baslik} — ${new Date().toLocaleString("tr-TR")} -->\n\n` + icerik);
   yay("dosyalar", dosyaListesi());
+}
+function wordCiktiOlustur(adIpucu, markdown, ustBilgi = null, benzersiz = false) {
+  const slug = sadeAd(adIpucu || "tez-ofisi-rapor").slice(0, 60) || "tez-ofisi-rapor";
+  let yol = `word/${slug}.docx`;
+  if (benzersiz) {
+    for (let i = 2; fs.existsSync(guvenliYol(yol)); i++) yol = `word/${slug}-${i}.docx`;
+  }
+  DOCX.wordKaydet(guvenliYol(yol), markdown, ustBilgi || ("Tez Ofisi · " + new Date().toLocaleString("tr-TR")));
+  yay("dosyalar", dosyaListesi());
+  gunluk("koordinator", null, "📄 Word dosyası oluşturuldu: " + yol);
+  return yol;
 }
 
 // Uzmanın işine yarayan bölümleri seçer (başlığa göre); model bunları ayrıca istemek için çağrı harcamaz
@@ -733,13 +773,15 @@ async function tezAnalizi(yol) {
     { role: "user", content: `Tez haritası:\n${harita}\n\nUzman raporları:\n${raporlar.map(s => `## ${s.ajan.ad} (${s.ajan.unvan})\n${s.rapor}`).join("\n\n")}\n\nBunlardan yazar için öncelikli bir GELİŞTİRME PLANI hazırla (Markdown):\n# Geliştirme Planı\n## Genel değerlendirme (3-4 cümle)\n## Öncelik tablosu\n| # | Öncelik (Kritik/Önemli/Küçük) | Yer | Sorun | Yazarın yapabileceği |\n## Önerilen çalışma sırası (adım adım)\n## Yazara sorular (kararı yazara ait konular)\nYazar adına bölüm yazma.` }
   ], { tur: "gelistirmePlani" });
   notYaz(`notlar/${ad}-gelistirme-plani.md`, "Geliştirme planı", plan);
+  let wordYol = null;
+  try { wordYol = wordCiktiOlustur(`${ad}-gelistirme-plani`, plan + "\n\n---\n\n" + harita); } catch {}
   for (const a of AJANLAR) { isAta(a.id, ""); durum(a.id, "bos", ""); }
   ilerleme("", 100);
 
   const kritik = (plan.match(/\|\s*\d+\s*\|\s*Kritik/gi) || []).length;
   koordinatorYanit(`**${ad}** belgesini ekipçe okuduk (${n} bölüm). Artık sonraki tüm konuşmalarda bu belgeyi bağlam olarak kullanıyoruz.\n\n` +
     `- Tez haritası: \`notlar/${ad}-tez-haritasi.md\`\n- Bölüm özetleri: \`notlar/${ad}-bolum-ozetleri.md\`\n- Uzman notları: ${ekip.map(a => "`notlar/" + ad + "-gelistirme-" + a.id + ".md`").join(", ")}\n- **Geliştirme planı:** \`notlar/${ad}-gelistirme-plani.md\`${kritik ? ` (${kritik} kritik madde)` : ""}\n\n` +
-    (plan.split(/\n## /)[1] ? "## " + plan.split(/\n## /)[1] + "\n\n" : "") + "Planın tamamını Dosyalar sekmesinden açabilirsiniz. Hangi maddeden başlamak istersiniz?");
+    (plan.split(/\n## /)[1] ? "## " + plan.split(/\n## /)[1] + "\n\n" : "") + "Planın tamamını Dosyalar sekmesinden açabilirsiniz. Hangi maddeden başlamak istersiniz?", wordYol ? { wordYol } : null);
 }
 
 // ---------- Sentez ve paragraf planı (Kerem) ----------
@@ -776,12 +818,16 @@ async function sentezPlani(bolum) {
   try { rapor = await ajanCalistir(kerem, gorev, baglamOzeti(), 4, null, girdiler.slice(0, 40), dosyaAdi); }
   catch (e) { rapor = "HATA: " + e.message; }
   if (!fs.existsSync(guvenliYol(dosyaAdi)) && !rapor.startsWith("HATA")) notYaz(dosyaAdi, "Kerem (Literatür): sentez ve paragraf planı", rapor);
+  let wordYol = null;
+  if (!rapor.startsWith("HATA")) {
+    try { wordYol = wordCiktiOlustur("paragraf-plani-" + sadeAd(bolum), fs.readFileSync(guvenliYol(dosyaAdi), "utf8")); } catch {}
+  }
   gunluk("literatur", "koordinator", rapor);
   isAta("literatur", ""); durum("literatur", "bos", ""); ilerleme("", 100);
   koordinatorYanit(rapor.startsWith("HATA") ? "⚠️ Plan çıkarılamadı: " + rapor.slice(6) :
     `**${bolum}** için Kerem'in sentez tablosu ve paragraf planı hazır: \`${dosyaAdi}\`\n\n${rapor}\n\n` +
     `Plan yalnızca iskelet ve kanıt haritasıdır; paragrafları bu sıraya göre **kendi cümlelerinizle** yazın. Yazdığınız metni **taslak** klasörüne koyduğunuzda Elif dil ve üslup, Murat bütünlük, Can atıf açısından inceleyebilir.\n\n` +
-    `İsterseniz sohbete **"planı metne dök"** ya da **"taslağı yaz"** yazın; Kerem bu plandaki maddelere ve kaynaklara dayanarak ilk taslak paragrafları çıkarır.`);
+    `İsterseniz sohbete **"planı metne dök"** ya da **"taslağı yaz"** yazın; Kerem bu plandaki maddelere ve kaynaklara dayanarak ilk taslak paragrafları çıkarır.`, wordYol ? { wordYol } : null);
 }
 
 // ---------- Planı taslağa dökme (Kerem) ----------
@@ -828,17 +874,21 @@ async function taslakYaz(metin, planYolu) {
   try { rapor = await ajanCalistir(kerem, gorev, baglamOzeti(), 4, null, girdiler, dosyaAdi); }
   catch (e) { rapor = "HATA: " + e.message; }
   if (!fs.existsSync(guvenliYol(dosyaAdi)) && !rapor.startsWith("HATA")) notYaz(dosyaAdi, "Kerem (Literatür): plandan taslak", rapor);
+  let wordYol = null;
+  if (!rapor.startsWith("HATA")) {
+    try { wordYol = wordCiktiOlustur(path.basename(dosyaAdi, ".md"), fs.readFileSync(guvenliYol(dosyaAdi), "utf8")); } catch {}
+  }
   gunluk("literatur", "koordinator", rapor);
   isAta("literatur", ""); durum("literatur", "bos", ""); ilerleme("", 100);
   koordinatorYanit(rapor.startsWith("HATA") ? "⚠️ Taslak yazılamadı: " + rapor.slice(6) :
     `**${plan.bolum}** için Kerem'in ilk taslağı hazır: \`${dosyaAdi}\` (dayanak: \`${plan.yol}\`)\n\n${rapor}\n\n` +
-    `Bu bir ilk taslaktır: okuyup **kendi sözlerinizle** düzenleyin, **[YAZAR: …]** notlarını tamamlayın, "(doğrulanmalı)" künyeleri kontrol edin. Düzenlediğiniz metni **taslak** klasörüne koyduğunuzda Elif dil ve üslup, Murat bütünlük, Can atıf açısından inceleyebilir.`);
+    `Bu bir ilk taslaktır: okuyup **kendi sözlerinizle** düzenleyin, **[YAZAR: …]** notlarını tamamlayın, "(doğrulanmalı)" künyeleri kontrol edin. Düzenlediğiniz metni **taslak** klasörüne koyduğunuzda Elif dil ve üslup, Murat bütünlük, Can atıf açısından inceleyebilir.`, wordYol ? { wordYol } : null);
 }
 
 async function isBaslat(fn) {
   if (mesgul) throw new Error("Ekip şu an başka bir iş üzerinde; bitince tekrar deneyin.");
   mesgul = true; yay("mesgul", true);
-  try { await fn(); while (kuyruk.length) { kuyruk.length = 0; await isle(); } }
+  try { await fn(); while (kuyruk.length) { const siradaki = kuyruk.shift(); kuyruk.length = 0; await isle(siradaki && siradaki.secenek ? siradaki.secenek : {}); } }
   catch (e) { for (const a of AJANLAR) { isAta(a.id, ""); durum(a.id, "bos", ""); } ilerleme("", 100); koordinatorYanit("⚠️ Bir hata oluştu: " + e.message); }
   finally { mesgul = false; yay("mesgul", false); }
 }
@@ -1203,12 +1253,61 @@ const sunucu = http.createServer(async (req, res) => {
       gecmis: oturum.gecmis, gunluk: oturum.gunluk.slice(-120), kullanim: oturum.kullanim,
       dosyalar: dosyaListesi(), mesgul, mock: AYAR.mock, surum: surumBilgi, guncelleme: guncelDurum, kurulum: kurulumDurumu(), aktifTez: oturum.aktifTez ? oturum.aktifTez.yol : null, anahtarVar: !!AYAR.apiKey, klasor: AYAR.calisma
     });
+    if (u.pathname === "/api/indir") {
+      try {
+        const y = u.searchParams.get("yol");
+        if (!y) return json(res, 400, { hata: "yol gerekli" });
+        const p = guvenliYol(y);
+        if (!fs.existsSync(p) || !fs.statSync(p).isFile()) return json(res, 404, { hata: "Dosya bulunamadı" });
+        const ad = path.basename(p);
+        const ext = path.extname(ad).toLowerCase();
+        const mime = ext === ".docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          : ext === ".pdf" ? "application/pdf"
+          : ext === ".md" ? "text/markdown; charset=utf-8" : "application/octet-stream";
+        res.writeHead(200, {
+          "Content-Type": mime,
+          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(ad)}`
+        });
+        fs.createReadStream(p).pipe(res);
+        return;
+      } catch (e) { return json(res, 400, { hata: e.message }); }
+    }
+    if (u.pathname === "/api/word") {
+      try {
+        if (req.method === "POST") {
+          const g = JSON.parse((await govdeOku(req, 5e6)).toString("utf8") || "{}");
+          let metin = String(g.icerik || "");
+          if (!metin && g.yol) {
+            const p = guvenliYol(g.yol);
+            metin = /\.(md|txt|ris|bib)$/i.test(g.yol) ? fs.readFileSync(p, "utf8") : dosyaMetni(g.yol);
+          }
+          if (!metin.trim()) return json(res, 400, { hata: "Word oluşturulacak içerik boş." });
+          const ad = g.ad || (g.yol ? path.basename(g.yol, path.extname(g.yol)) : "tez-ofisi-cikti");
+          const wy = wordCiktiOlustur(ad, metin, null, !g.yol);
+          return json(res, 200, { ok: true, yol: wy, indirmeUrl: "/api/indir?yol=" + encodeURIComponent(wy) });
+        }
+        const y = u.searchParams.get("yol");
+        if (!y) return json(res, 400, { hata: "yol gerekli" });
+        const p = guvenliYol(y);
+        const metin = /\.(md|txt|ris|bib)$/i.test(y) ? fs.readFileSync(p, "utf8") : dosyaMetni(y);
+        const ad = path.basename(y, path.extname(y)) + ".docx";
+        const buf = DOCX.markdownToWordXml(metin, "Tez Ofisi · " + y);
+        if (u.searchParams.get("kaydet") === "1") wordCiktiOlustur(path.basename(y, path.extname(y)), metin);
+        res.writeHead(200, {
+          "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(ad)}`
+        });
+        return res.end(buf);
+      } catch (e) { return json(res, 400, { hata: e.message }); }
+    }
     if (u.pathname === "/api/mesaj" && req.method === "POST") {
-      const { metin } = JSON.parse((await govdeOku(req, 1e6)).toString("utf8") || "{}");
+      const { metin, word, dosyalar } = JSON.parse((await govdeOku(req, 1e6)).toString("utf8") || "{}");
       if (!metin || !metin.trim()) return json(res, 400, { hata: "boş mesaj" });
       if (!AYAR.apiKey && !AYAR.mock) return json(res, 400, { hata: "EVREN API anahtarı girilmemiş. Sağ üstteki Kurulum düğmesinden kendi anahtarınızı girin." });
       json(res, 200, { ok: true });
-      yazarMesaji(metin.trim()).catch(e => { durum("koordinator", "bos", ""); koordinatorYanit("⚠️ Bir hata oluştu: " + e.message); mesgul = false; yay("mesgul", false); });
+      const ekListe = Array.isArray(dosyalar) ? dosyalar.filter(Boolean) : [];
+      const tamMetin = metin.trim() + (ekListe.length ? `\n\n📎 Ekli dosyalar: ${ekListe.map(x => "`" + x + "`").join(", ")}` : "");
+      yazarMesaji(tamMetin, { word, dosyalar: ekListe }).catch(e => { durum("koordinator", "bos", ""); koordinatorYanit("⚠️ Bir hata oluştu: " + e.message); mesgul = false; yay("mesgul", false); });
       return;
     }
     if (u.pathname === "/api/sentez" && req.method === "POST") {
@@ -1273,7 +1372,14 @@ const sunucu = http.createServer(async (req, res) => {
         gunluk("yazar", "claude", String(v.istek || "").slice(0, 200));
         claudeOtoEtiket = false; isAta("claude", v.ozet || v.istek, true); claudeDurum("dusunuyor", "İsteği planlıyorum");
       } else {
-        if (v.sonuc) { sohbeteEkle({ rol: "claude", metin: String(v.sonuc), istemci: ab.ad, istemciTur: ab.tur }); gunluk("claude", "yazar", String(v.sonuc).slice(0, 200)); }
+        if (v.sonuc) {
+          let wordYol = null;
+          if (v.word !== false && String(v.sonuc).trim().length > 120) {
+            try { wordYol = wordCiktiOlustur("calisma-raporu", String(v.sonuc), `${ab.ad} · Tez Ofisi`, true); } catch {}
+          }
+          sohbeteEkle({ rol: "claude", metin: String(v.sonuc), istemci: ab.ad, istemciTur: ab.tur, ...(wordYol ? { wordYol } : {}) });
+          gunluk("claude", "yazar", String(v.sonuc).slice(0, 200));
+        }
         oturum.yansit = false; kaydet(); isAta("claude", ""); claudeDurum("bos", "");
       }
       return json(res, 200, { ok: true, yansit: !!oturum.yansit });
