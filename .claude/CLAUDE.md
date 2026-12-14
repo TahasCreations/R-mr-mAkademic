@@ -11,6 +11,7 @@ EVREN modelleriyle çalışan, tez/makale/proje önerisi/teknik rapor yazarları
 - `uygulama/pdf.js`, `uygulama/pdf-win.ps1`: bağımlılıksız PDF metin çıkarıcı + taranmış PDF için Windows WinRT OCR / Tesseract / EVREN görsel model tarama köprüsü.
 - `uygulama/docx.js`: bağımlılıksız Markdown → Word (`.docx`) oluşturucu (`word/` çıktıları).
 - `uygulama/tarama.js`: OpenAlex, Crossref, PubMed ve arXiv canlı literatür tarama ve künye/DOI doğrulama.
+- `uygulama/zotero.js`: Yerel Zotero Connector / Zotero 7 API ve `.ris`/`.bib`/`CSL JSON` okuma/dışa aktarma.
 - `uygulama/agents.js`: ajan talimatları; `{{PROFIL}}` gibi yer tutucuları `sistemi()` doldurur.
 - `uygulama/tez-ofisi-mcp.js`: Ana Beyin MCP köprüsü (Claude Desktop, Google Antigravity, Gemini CLI). `uygulama/mcp-kur.js`: MCP istemci ayar dosyaları. `uygulama/guncelleme.js`: git/ZIP güncelleme.
 - `uygulama/public/index.html`: tek dosya panel (Ofis/Sade görünüm, Sohbet/Günlük/Dosyalar/Tarama).

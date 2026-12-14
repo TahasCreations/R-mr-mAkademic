@@ -6,9 +6,12 @@
 
 ![Tez Ofisi çalışırken](uygulama/gorseller/ofis.gif)
 
+> 📄 **Görsel Tanıtım ve Kullanım Kitapçığı (PDF):** Uygulamanın tüm özelliklerini sayfa sayfa anlatan PDF rehberini buradan indirebilirsiniz → [**Tez-Ofisi-Tanitim-Kilavuzu.pdf**](Tez-Ofisi-Tanitim-Kilavuzu.pdf)
+
 ### Kısaca size ne kazandırır?
 - 📄 **Word ve PDF (resimli/taranmış PDF dâhil) okur:** Kaynaklarınızı ya da kendi yazdığınız taslakları yüklersiniz (`.docx`, `.pdf`, `.txt`, `.md`, `.bib`, `.ris`); ekip hepsini okur, özetler, sorunlu yerleri bölüm ve cümle göstererek bulur.
 - 🔎 **İnternetten gerçek makale arar ve kaynak doğrular:** Uydurma kaynak yazmaz. **OpenAlex, Crossref, PubMed ve arXiv** üzerinden gerçek yayınları bulur; elinizdeki bir kaynağın veya DOI numarasının doğru olup olmadığını kontrol eder.
+- 📚 **Zotero ile çift yönlü çalışır:** Zotero 7 açıkken koleksiyonlarınızı doğrudan `kaynaklar/` klasörüne aktarır, tarama sonuçlarını tek tıkla **Zotero'ya gönderir** (`127.0.0.1:23119`) ve **`.ris` / `.bib` / CSL JSON** dosyalarını okuyup dışa aktarır.
 - 🧠 **Ücretsiz Google veya Claude hesabıyla yönetebilirsiniz:** Claude hesabınız yoksa **Google Antigravity** veya **Gemini CLI** ile ücretsiz Google hesabınızı bağlayarak ekibi dışarıdan "Baş Editör (Ana Beyin)" gibi yönetebilirsiniz.
 - 🩺 **Tıp, cerrahi, diş hekimliği, mühendislik, eğitim/sosyal, mimarlık ve fen için alan ayarı:** Seçtiğiniz alana göre inceleme ölçütleri, önerilen veri tabanları ve atıf kuralları (`APA 7`, `Vancouver`, `AMA`, `IEEE` vb.) otomatik uyarlanır.
 - ✍️ **50 puanlık dil & üslup denetimi yapar (Türkçe + İngilizce):** Metninizi sizin yerinize yeniden yazmadan gereksiz uzun cümleleri, anlatım bozukluklarını ve basmakalıp yapay zekâ/dolgu ifadelerini bulup Word tablosu hâlinde düzeltme yönü önerir.
@@ -18,6 +21,7 @@
 > **Değişmez İlke:** Tez Ofisi kendi kafasından uydurma tez yazıp önünüze koymaz ve metninizi sizin sesinizden koparan sözde "insansılaştırma" hileleri yapmaz. Metni siz yazarsınız; ekip araştırmayı, incelemeyi, dil ve atıf denetimini yapar. Yalnızca siz notlarınızdan **paragraf planı** çıkarıp açıkça **"planı metne dök"** derseniz, Kerem o plandaki maddelere ve kaynaklara dayanarak düzenleyebileceğiniz işaretli (`[YAZAR: …]`) bir ilk taslak hazırlar.
 
 ### Son Güncellemelerde Neler Eklendi?
+- 📚 **Zotero Uyumluluğu (Canlı + Dosya Modu):** Açık Zotero uygulamanıza tek tıkla yayın gönderme (`📤 Zotero'ya gönder`), Zotero 7 koleksiyonlarından doğrudan içe aktarma, `.ris` / `.bib` indirme ve Zotero dışa aktarımlarını (`.ris`, `.bib`, `CSL JSON`) otomatik biçimli okumaya/Word'e dönüştürme.
 - 🩺 **Tıp, Cerrahi, Diş Hekimliği ve Sağlık Profilleri:** *Tıpta uzmanlık öğrencisi (asistan)* ve *Uzman hekim / Cerrah* rolleri; *Tıpta uzmanlık tezi* ve *Olgu sunumu / klinik araştırma makalesi* belge türleri; hızlı uzmanlık/branş seçici; `AMA` ve `Vancouver` künye biçimlendirme; tıp seçilince otomatik `PubMed` taraması ve **KVKK hasta verisi anonimleştirme** hatırlatması.
 - 📥 **Tek Tıkla Word (`.docx`) Çıktısı & `Enter` ile Gönderme:** Sohbet kutusuna dosya sürükle-bırak (`📎 Dosya`) ve `Enter` ile hızlı gönderme (`Shift + Enter` alt satır); harici npm paketi gerektirmeden doğrudan `.docx` üretip indirme.
 - ✍️ **Türkçe + İngilizce Üslup ve Klişe Denetimi (`Elif`):** Otomatik cümle uzunluğu (`>25` kelime) ve tekrar/kalıp sayımı, 5 boyuttan 50 puanlık değerlendirme ve Word uyumlu düzeltme tablosu.
@@ -177,12 +181,33 @@ Kafadan uydurma kaynak riskini sıfırlamak için gerçek akademik veri tabanlar
 1. Üstteki **`Tarama`** sekmesine geçin.
 2. Arama kutusuna konuyu yazın (Türkçe veya İngilizce), isterseniz yıl aralığı (`2020` – `2026`), `Yalnızca açık erişim` filtresi ve veri tabanlarını (**OpenAlex, Crossref, PubMed, arXiv**) seçip **`Tara`** düğmesine basın. *(Tıp, cerrahi, diş hekimliği veya sağlık alanı seçtiğinizde `PubMed` otomatik işaretlenir.)*
 3. Gelen yayınların özetini, atıf sayısını, DOI bağlantısını ve varsa **Açık PDF** bağlantısını inceleyin.
-4. İşinize yarayan yayınların yanındaki kutucuğu işaretleyip **`Seçilenleri kaynaklara kaydet`** düğmesine basın; seçtikleriniz seçili atıf stilinize (`APA 7`, `Vancouver`, `AMA`, `IEEE` vb.) göre hazırlanmış künyesiyle doğrudan `kaynaklar/` klasörüne eklenir.
+4. İşinize yarayan yayınların yanındaki kutucuğu işaretleyip **`Seçilenleri kaynaklara kaydet`** düğmesine basın; seçtikleriniz seçili atıf stilinize (`APA 7`, `Vancouver`, `AMA`, `IEEE` vb.) göre hazırlanmış künyesiyle doğrudan `kaynaklar/` klasörüne eklenir (isterseniz hemen yanındaki **`📤 Zotero'ya gönder`**, **`📥 Zotero (.ris)`** veya **`📥 BibTeX (.bib)`** düğmelerini kullanın).
 5. **Künye / DOI Doğrulama:** Alttaki kutuya elinizdeki bir DOI numarasını (ör. `10.1038/...`) veya bir kaynakça satırını yapıştırıp **`Doğrula`**'ya basarsanız o yayının gerçekten var olup olmadığını Crossref ve OpenAlex üzerinden kontrol eder.
 
 ---
 
-### 5. Dağınık Notlardan Paragraf Planı ve İlk Taslak Çıkarmak
+### 5. Zotero Nasıl Bağlanır ve Kullanılır? (Adım Adım)
+
+Zotero kullanıyorsanız herhangi bir API anahtarı almadan iki yoldan biriyle çalışabilirsiniz:
+
+#### A. Canlı Zotero Bağlantısı *(Zotero 7 — Tek Seferlik Ayar)*
+1. Bilgisayarınızda **Zotero 7** uygulamasını açın.
+2. Zotero menüsünden **Düzenle → Ayarlar → Gelişmiş** *(macOS'ta `Zotero → Settings → Advanced`)* bölümüne girin.
+3. **"Bu bilgisayardaki diğer uygulamaların Zotero ile iletişim kurmasına izin ver"** *(Allow other applications on this computer to communicate with Zotero)* kutusunu işaretleyin.
+4. Tez Ofisi'nde **Tarama** sekmesine geçip **Yenile**'ye bastığınızda **`✓ Zotero 7 bağlı`** yazar ve tüm Zotero koleksiyonlarınız listelenir.
+5. Koleksiyonunuzu seçip **`Zotero'dan kaynaklara aktar`** dediğinizde yayınlar seçili atıf stilinize (`APA 7`, `Vancouver`, `AMA`, `IEEE` vb.) ve özetlerine göre doğrudan `kaynaklar/zotero-*.md` olarak eklenir.
+
+#### B. Tek Tıkla Zotero'ya Yayın Gönderme *(Zotero 6 ve 7)*
+1. Bilgisayarınızda Zotero'yu açın ve yeni kaynakların ekleneceği koleksiyona tıklayın.
+2. Tez Ofisi **Tarama** sekmesinde aradığınız makaleleri işaretleyip **`📤 Zotero'ya gönder`** düğmesine basın; seçili yayınlar (yazarlar, dergi, cilt/sayı/sayfa, yıl, DOI, özet) anında Zotero'ya kaydedilir.
+
+#### C. Zotero 6 veya Dosya Yolu *(Zotero Kapalıyken Bile Çalışır)*
+- **Zotero'dan Tez Ofisi'ne:** Zotero'da bir koleksiyona sağ tıklayıp **Koleksiyonu Dışa Aktar** (`RIS`, `BibTeX` veya `CSL JSON`) deyin; çıkan dosyayı **Tarama → `📂 .ris / .bib / Zotero JSON yükle`** düğmesiyle *(veya **Dosyalar** sekmesine sürükleyerek)* yükleyin. Ekip dosyadaki künyeleri otomatik biçimlendirir; isterseniz tek tıkla **`Word`** belgesine çevirebilirsiniz.
+- **Tez Ofisi'nden Zotero'ya:** Tarama sonuçlarından **`📥 Zotero (.ris)`** veya **`📥 BibTeX (.bib)`** indirin; inen `.ris` dosyasına çift tıkladığınızda Zotero doğrudan **İçe Aktar** penceresini açar.
+
+---
+
+### 6. Dağınık Notlardan Paragraf Planı ve İlk Taslak Çıkarmak
 
 *"Elimde notlar ve makaleler var ama nereden başlayıp nasıl sıraya koyacağımı bilmiyorum"* diyorsanız:
 1. Ham notlarınızı **`notlarım`**, makalelerinizi **`kaynaklar`** klasörüne bırakın.
@@ -194,7 +219,7 @@ Kafadan uydurma kaynak riskini sıfırlamak için gerçek akademik veri tabanlar
 
 ---
 
-### 6. Dil ve Üslup Denetimi (`Elif` — Türkçe ve İngilizce)
+### 7. Dil ve Üslup Denetimi (`Elif` — Türkçe ve İngilizce)
 
 Metninizin okunabilirliğini ve akademik netliğini ölçmek için Elif'ten inceleme isteyebilirsiniz *(ör. "taslağımın dil ve üslup denetimini yap")*:
 - **Otomatik sayım:** 25 kelimeyi aşan uzun cümleleri, ortalama cümle uzunluğunu, `-mektedir/-maktadır` yığılmasını, aynı kelimeyle başlayan ardışık cümleleri ve dolgu/klişe ifadeleri (hem Türkçe hem İngilizce akademik kalıplar) sayısal olarak ölçer.
@@ -203,7 +228,7 @@ Metninizin okunabilirliğini ve akademik netliğini ölçmek için Elif'ten ince
 
 ---
 
-### 7. Ekibi Antigravity, Gemini CLI veya Claude Üzerinden Yönetmek
+### 8. Ekibi Antigravity, Gemini CLI veya Claude Üzerinden Yönetmek
 
 Kurulum ekranından **Google Antigravity**, **Gemini CLI** veya **Claude Desktop** bağladıysanız:
 
@@ -225,6 +250,8 @@ Kurulum ekranından **Google Antigravity**, **Gemini CLI** veya **Claude Desktop
   Tıp/cerrahi profili seçildiğinde kurulum ekranı da hatırlatır: klinik çalışma, olgu sunumu veya uzmanlık tezi yüklemeden önce hasta adı, T.C. kimlik/dosya/protokol numarası gibi kimlik bilgilerini mutlaka anonimleştirin (**KVKK / hasta mahremiyeti**).
 - **Uygulama internete veya başkasına benim tezimi gönderir mi?**  
   API anahtarınız `config.json` dosyasında, bütün tez/not/Word dosyalarınız `calisma/` klasöründe yalnızca kendi bilgisayarınızda tutulur. Uygulama yalnızca EVREN, seçtiğiniz akademik tarama servisleri (`OpenAlex/Crossref/PubMed/arXiv`) ve bağladıysanız kendi Ana Beyin uygulamanızla iletişim kurar.
+- **Zotero açıkken neden koleksiyonlarımı görmüyor (`403` uyarısı alıyorum)?**  
+  Zotero 7'de **Düzenle → Ayarlar → Gelişmiş** altında *"Bu bilgisayardaki diğer uygulamaların Zotero ile iletişim kurmasına izin ver"* kutusunun işaretli olması gerekir. İşaretledikten sonra Tez Ofisi'nde **Yenile**'ye basmanız yeterlidir. Zotero 6 kullanıyorsanız gönderim doğrudan çalışır; içe aktarma için `.ris` / `.bib` yükleyebilirsiniz.
 - **Yeni güncelleme çıkınca nasıl yüklenir?**  
   Uygulama açılırken GitHub'dan yeni sürümü kendiliğinden kontrol edip yükler; açıkken güncelleme gelirse üstte **`Güncellemeyi yükle`** düğmesi çıkar. Güncelleme sırasında ayarlarınız (`config.json`) ve çalışmalarınız (`calisma/`) asla silinmez.
 

@@ -16,6 +16,7 @@ EVREN modelleri ve yerel/harici Ana Beyin köprüsü (Claude Desktop, Google Ant
 - `uygulama/pdf.js`: Bağımlılıksız PDF metin çıkarıcı + taranmış (resim) PDF'ler için OCR / görsel model tarama köprüsü ve önbellekleme.
 - `uygulama/docx.js`: Bağımlılıksız Markdown → Word (`.docx`) oluşturucu (`word/` çıktıları ve indirme).
 - `uygulama/tarama.js`: OpenAlex, Crossref, PubMed ve arXiv üzerinden canlı literatür taraması ve künye/DOI doğrulama.
+- `uygulama/zotero.js`: Yerel Zotero Connector / Zotero 7 API köprüsü ile `.ris`, `.bib` ve `CSL JSON` okuma/dışa aktarma.
 - `uygulama/agents.js`: Ekip tanımları ve talimatları — Defne (koordinatör), Kerem (literatür), Selin (yöntem), Murat (hakem), Elif (dil & üslup, 50 puanlık değerlendirme), Can (atıf), Ana Beyin (Claude / Antigravity / Gemini CLI MCP).
 - `uygulama/tez-ofisi-mcp.js`: Standart MCP köprüsü (Claude Desktop, Antigravity ve Gemini CLI).
 - `uygulama/mcp-kur.js`: Claude Desktop, Google Antigravity (`~/.gemini/config/mcp_config.json`) ve Gemini CLI (`~/.gemini/settings.json`) MCP ayarlayıcısı.

@@ -11,6 +11,7 @@ const CLAUDE_KUR = require("./mcp-kur");
 const PDF = require("./pdf");
 const TARAMA = require("./tarama");
 const DOCX = require("./docx");
+const ZOTERO = require("./zotero");
 
 const ROOT = __dirname;                       // uygulama/ (kod)
 const VERI = path.resolve(__dirname, "..");   // kurulum klasörü: config.json ve calisma/ burada; güncelleme bunlara dokunmaz
@@ -226,6 +227,16 @@ function paragraflarOku(p) {
       const kisa = metin.length > 1 && metin.length < 120 && !/[.:;,]$/.test(metin);
       return { metin, baslik: !!metin && (stilBaslik || (kisa && (BASLIK_DESEN.test(metin) || (metin === metin.toLocaleUpperCase("tr-TR") && /[A-ZÇĞİÖŞÜ]{4}/.test(metin))))) };
     }).filter(x => x.metin);
+  }
+  if ([".ris", ".bib", ".json"].includes(ext)) {
+    const ham = fs.readFileSync(p, "utf8");
+    const kayitlar = ZOTERO.kaynakDosyasiCoz(ham, ext);
+    if (kayitlar.length) {
+      return ZOTERO.zoteroMarkdown(path.basename(p), kayitlar, AYAR.atifStili).split(/\r?\n/).map(l => {
+        const metin = l.trim(); const md = /^#{1,3}\s/.test(metin);
+        return { metin: metin.replace(/^#+\s*/, ""), baslik: md };
+      }).filter(x => x.metin);
+    }
   }
   if ([".txt", ".md", ".csv", ".json", ".bib", ".ris", ".html"].includes(ext) || ext === "") {
     return fs.readFileSync(p, "utf8").split(/\r?\n/).map(l => {
@@ -1288,6 +1299,75 @@ const sunucu = http.createServer(async (req, res) => {
       gunluk("yazar", null, `📚 ${sonuclar.length} kaynak ${yol} dosyasına kaydedildi`);
       return json(res, 200, { ok: true, yol });
     }
+    if (u.pathname === "/api/zotero/durum") {
+      try {
+        if (AYAR.mock) {
+          return json(res, 200, {
+            acik: true, connector: true, yerelApi: true, yerelApiIzin: true,
+            surum: "7.0 (deneme)",
+            koleksiyonlar: [
+              { key: "MOCKCOL1", ad: "Tez Kaynaklarım", sayi: 4 },
+              { key: "MOCKCOL2", ad: "Cerrahi Literatür", sayi: 2 }
+            ],
+            mesaj: "Deneme modu: Zotero 7 (örnek) bağlı · 2 koleksiyon hazır."
+          });
+        }
+        return json(res, 200, await ZOTERO.yerelDurum());
+      } catch (e) { return json(res, 400, { acik: false, hata: e.message }); }
+    }
+    if (u.pathname === "/api/zotero/aktar" && req.method === "POST") {
+      const g = JSON.parse((await govdeOku(req, 1e7)).toString("utf8") || "{}");
+      try {
+        let kayitlar = [];
+        let baslik = g.koleksiyonAd || g.dosyaAd || g.sorgu || "Zotero Kütüphanesi";
+        if (g.icerik) {
+          kayitlar = ZOTERO.kaynakDosyasiCoz(String(g.icerik), path.extname(g.dosyaAd || ""));
+          if (!kayitlar.length) return json(res, 400, { hata: "Dosyada geçerli RIS, BibTeX (.bib) veya Zotero CSL-JSON kaydı bulunamadı." });
+        } else if (AYAR.mock) {
+          kayitlar = [
+            { anahtar: "yilmaz2025clavien", baslik: "Clinical outcomes using Clavien-Dindo grading in minimally invasive surgery", yazarlar: ["Ahmet Yılmaz", "Ayşe Demir"], yil: 2025, dergi: "Annals of Surgery", cilt: "281", sayi: "3", sayfa: "412-420", doi: "10.1000/zotero-mock-1", url: "https://doi.org/10.1000/zotero-mock-1", ozet: "Zotero deneme koleksiyonundan aktarılan örnek klinik çalışma.", etiketler: ["cerrahi", "clavien-dindo"], kaynaklar: ["Zotero 7 Yerel API"] },
+            { anahtar: "kaya2024care", baslik: "Adherence to CARE guidelines in surgical case series: systematic audit", yazarlar: ["Mehmet Kaya"], yil: 2024, dergi: "World Journal of Surgery", cilt: "48", sayi: "2", sayfa: "110-118", doi: "10.1000/zotero-mock-2", url: "https://doi.org/10.1000/zotero-mock-2", ozet: "Olgu sunumu raporlama kılavuzu denetim özeti.", etiketler: ["CARE"], kaynaklar: ["Zotero 7 Yerel API"] }
+          ];
+        } else {
+          kayitlar = await ZOTERO.yerelOku({ koleksiyon: g.koleksiyon || "", sorgu: g.sorgu || "", limit: g.limit || 50, stil: AYAR.atifStili });
+          if (!kayitlar.length) return json(res, 404, { hata: "Seçilen Zotero koleksiyonunda veya aramada kaynak bulunamadı." });
+        }
+        const slug = sadeAd(String(baslik).replace(/\.(ris|bib|json)$/i, "")).slice(0, 44) || "kutuphane";
+        let yol = `kaynaklar/zotero-${slug}.md`;
+        for (let i = 2; fs.existsSync(guvenliYol(yol)); i++) yol = `kaynaklar/zotero-${slug}-${i}.md`;
+        const md = ZOTERO.zoteroMarkdown(baslik, kayitlar, AYAR.atifStili);
+        const p = guvenliYol(yol); fs.mkdirSync(path.dirname(p), { recursive: true });
+        fs.writeFileSync(p, md);
+        yay("dosyalar", dosyaListesi());
+        gunluk("yazar", null, `📚 Zotero'dan ${kayitlar.length} kaynak ${yol} dosyasına aktarıldı`);
+        return json(res, 200, { ok: true, yol, sayi: kayitlar.length, baslik, ornekler: kayitlar.slice(0, 5) });
+      } catch (e) { return json(res, 400, { hata: e.message }); }
+    }
+    if (u.pathname === "/api/zotero/gonder" && req.method === "POST") {
+      const { sonuclar } = JSON.parse((await govdeOku(req, 2e6)).toString("utf8") || "{}");
+      if (!Array.isArray(sonuclar) || !sonuclar.length) return json(res, 400, { hata: "Zotero'ya gönderilecek kaynak seçilmedi." });
+      try {
+        if (AYAR.mock) {
+          gunluk("yazar", null, `📤 ${sonuclar.length} kaynak Zotero'ya gönderildi (deneme modu)`);
+          return json(res, 200, { ok: true, sayi: sonuclar.length, mesaj: `Deneme modu: ${sonuclar.length} kaynak açık Zotero koleksiyonuna gönderildi.` });
+        }
+        const r = await ZOTERO.connectorGonder(sonuclar);
+        gunluk("yazar", null, `📤 ${r.sayi} kaynak açık Zotero koleksiyonuna gönderildi`);
+        return json(res, 200, r);
+      } catch (e) { return json(res, 400, { hata: e.message }); }
+    }
+    if (u.pathname === "/api/zotero/disari" && req.method === "POST") {
+      const { konu, sonuclar, bicim } = JSON.parse((await govdeOku(req, 2e6)).toString("utf8") || "{}");
+      if (!Array.isArray(sonuclar) || !sonuclar.length) return json(res, 400, { hata: "Dışa aktarılacak kaynak seçilmedi." });
+      const ext = bicim === "bib" ? "bib" : "ris";
+      const icerik = ext === "bib" ? ZOTERO.bibYaz(sonuclar) : ZOTERO.risYaz(sonuclar);
+      const ad = (sadeAd(konu || "zotero-kaynaklar").slice(0, 44) || "zotero-kaynaklar") + "." + ext;
+      res.writeHead(200, {
+        "Content-Type": ext === "bib" ? "application/x-bibtex; charset=utf-8" : "application/x-research-info-systems; charset=utf-8",
+        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(ad)}`
+      });
+      return res.end(icerik);
+    }
     if (u.pathname === "/api/guncelle/kontrol" && req.method === "POST") return json(res, 200, await guncelKontrol());
     if (u.pathname === "/api/guncelle" && req.method === "POST") {
       if (req.headers["x-tez-ofisi"] !== "1") return json(res, 403, { hata: "yasak" });
@@ -1317,6 +1397,8 @@ const sunucu = http.createServer(async (req, res) => {
         const ext = path.extname(ad).toLowerCase();
         const mime = ext === ".docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           : ext === ".pdf" ? "application/pdf"
+          : ext === ".ris" ? "application/x-research-info-systems; charset=utf-8"
+          : ext === ".bib" ? "application/x-bibtex; charset=utf-8"
           : ext === ".md" ? "text/markdown; charset=utf-8" : "application/octet-stream";
         res.writeHead(200, {
           "Content-Type": mime,
@@ -1333,7 +1415,11 @@ const sunucu = http.createServer(async (req, res) => {
           let metin = String(g.icerik || "");
           if (!metin && g.yol) {
             const p = guvenliYol(g.yol);
-            metin = /\.(md|txt|ris|bib)$/i.test(g.yol) ? fs.readFileSync(p, "utf8") : dosyaMetni(g.yol);
+            if (/\.(md|txt)$/i.test(g.yol)) metin = fs.readFileSync(p, "utf8");
+            else if (/\.(ris|bib)$/i.test(g.yol)) {
+              const ham = fs.readFileSync(p, "utf8"), ks = ZOTERO.kaynakDosyasiCoz(ham, path.extname(g.yol));
+              metin = ks.length ? ZOTERO.zoteroMarkdown(path.basename(g.yol), ks, AYAR.atifStili) : ham;
+            } else metin = dosyaMetni(g.yol);
           }
           if (!metin.trim()) return json(res, 400, { hata: "Word oluşturulacak içerik boş." });
           const ad = g.ad || (g.yol ? path.basename(g.yol, path.extname(g.yol)) : "tez-ofisi-cikti");
@@ -1343,7 +1429,9 @@ const sunucu = http.createServer(async (req, res) => {
         const y = u.searchParams.get("yol");
         if (!y) return json(res, 400, { hata: "yol gerekli" });
         const p = guvenliYol(y);
-        const metin = /\.(md|txt|ris|bib)$/i.test(y) ? fs.readFileSync(p, "utf8") : dosyaMetni(y);
+        const metin = /\.(md|txt)$/i.test(y) ? fs.readFileSync(p, "utf8")
+          : /\.(ris|bib)$/i.test(y) ? (() => { const ham = fs.readFileSync(p, "utf8"), ks = ZOTERO.kaynakDosyasiCoz(ham, path.extname(y)); return ks.length ? ZOTERO.zoteroMarkdown(path.basename(y), ks, AYAR.atifStili) : ham; })()
+          : dosyaMetni(y);
         const ad = path.basename(y, path.extname(y)) + ".docx";
         const buf = DOCX.markdownToWordXml(metin, "Tez Ofisi · " + y);
         if (u.searchParams.get("kaydet") === "1") wordCiktiOlustur(path.basename(y, path.extname(y)), metin);

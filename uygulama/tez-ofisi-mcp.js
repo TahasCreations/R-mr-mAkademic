@@ -50,7 +50,7 @@ Ekip EVREN modelleriyle çalışır: literatur (Kerem), yontem (Selin), hakem (M
 1) ofis_durumu ile başla: aktif tez, dosyalar, panel sohbetinin son mesajları.
 2) Tezi anlamak için tez haritası notunu ve bolum_listesi/bolum_oku araçlarını kullan; uzun dosyaları (.docx ve .pdf dahil) kendin bölüm bölüm oku. Taranmış (resim) bir PDF için pdf_tara aracını kullan.
 Uzun bir işe başlarken gorevimi_yaz ile ofisteki görev özetini ayarla, bitince temizle.
-3) Canlı literatür taraması için literatur_tara (OpenAlex, Crossref, PubMed, arXiv) ve künye/DOI doğrulama için kunye_dogrula araçlarını kullan; kaynak uydurma.
+3) Canlı literatür taraması için literatur_tara (OpenAlex, Crossref, PubMed, arXiv), künye/DOI doğrulama için kunye_dogrula ve Zotero bağlantısı için zotero_durum / zotero_aktar / zotero_gonder araçlarını kullan; kaynak uydurma.
 4) İşi böl, gorev_ver ile uygun ajanlara net görevler ver (birden çok görev paralel çalışır), gorev_bekle ile sonuçları al. Ajan raporlarını eleştirel oku; künyeleri doğrula.
 5) Sentezini not_yaz ile notlar/ klasörüne kaydet; yazara iletmek istediğini panele_yaz ile panele yaz.
 "ÇALIŞMA YAP" KURALI: Kullanıcı sohbette bir isteğin sonunda ya da başında "çalışma yap" dediğinde işi Tez Ofisi'nde, panelde görünür biçimde yap:
@@ -69,6 +69,9 @@ const TOOLS = [
   { name: "bolum_oku", description: "Tezin/uzun belgenin tek bir bölümünü okur.", inputSchema: { type: "object", properties: { yol: { type: "string" }, bolum: { type: "number" } }, required: ["yol", "bolum"] } },
   { name: "literatur_tara", description: "OpenAlex, Crossref, PubMed ve arXiv üzerinden canlı akademik literatür taraması yapar; gerçek DOI, özet ve atıf künyesi döndürür; istenirse kaynaklar/ klasörüne kaydeder.", inputSchema: { type: "object", properties: { sorgu: { type: "string", description: "Aranacak konu/anahtar kelimeler (İngilizce veya Türkçe)" }, kaynaklar: { type: "array", items: { type: "string", enum: ["openalex", "crossref", "pubmed", "arxiv"] }, description: "Varsayılan: ['openalex', 'crossref']" }, yil_bas: { type: "number", description: "Başlangıç yılı (isteğe bağlı)" }, yil_bit: { type: "number", description: "Bitiş yılı (isteğe bağlı)" }, limit: { type: "number", description: "Kaynak başına sonuç sayısı (varsayılan 6)" }, sadece_acik_erisim: { type: "boolean" }, kaydet: { type: "boolean", description: "true ise sonuçları kaynaklar/tarama-*.md olarak kaydeder" } }, required: ["sorgu"] } },
   { name: "kunye_dogrula", description: "Bir DOI veya kaynakça/atıf metnini Crossref ve OpenAlex üzerinden gerçek zamanlı doğrular (kaynak uydurmayı önlemek için).", inputSchema: { type: "object", properties: { kunye: { type: "string", description: "DOI (ör. 10.1038/...) veya tam kaynakça metni" } }, required: ["kunye"] } },
+  { name: "zotero_durum", description: "Kullanıcının bilgisayarındaki açık Zotero masaüstü uygulamasını (127.0.0.1:23119) ve Zotero 7 yerel kütüphane koleksiyonlarını denetler.", inputSchema: { type: "object", properties: {} } },
+  { name: "zotero_aktar", description: "Açık Zotero 7 koleksiyonundan (veya aramadan) kaynakları seçili atıf stiline göre kaynaklar/ klasörüne aktarır.", inputSchema: { type: "object", properties: { koleksiyon: { type: "string", description: "Zotero koleksiyon anahtarı (isteğe bağlı, boşsa tüm kütüphane)" }, koleksiyon_ad: { type: "string" }, sorgu: { type: "string", description: "Zotero içinde arama kelimesi (isteğe bağlı)" }, limit: { type: "number", description: "En fazla kaynak sayısı (varsayılan 50)" } } } },
+  { name: "zotero_gonder", description: "Bulunan veya verilen yayın listesini doğrudan açık Zotero masaüstü uygulamasındaki aktif koleksiyona kaydeder.", inputSchema: { type: "object", properties: { sonuclar: { type: "array", items: { type: "object", properties: { baslik: { type: "string" }, yazarlar: { type: "array", items: { type: "string" } }, yil: { type: "number" }, dergi: { type: "string" }, cilt: { type: "string" }, sayi: { type: "string" }, sayfa: { type: "string" }, doi: { type: "string" }, url: { type: "string" }, ozet: { type: "string" } }, required: ["baslik"] } } }, required: ["sonuclar"] } },
   { name: "gorev_ver", description: "Bir ya da birden çok EVREN ajanına görev verir; görevler arka planda paralel çalışır ve ofiste görünür. Dönen görev id'leriyle gorev_bekle çağır. Ajanlar: literatur, yontem, hakem, editor, apa, koordinator.", inputSchema: { type: "object", properties: { gorevler: { type: "array", items: { type: "object", properties: { ajan: { type: "string" }, gorev: { type: "string", description: "Net görev; hangi dosya/bölüme bakacağını ve çıktının nereye yazılacağını (notlar/...) belirt" }, ozet: { type: "string", description: "Ofiste çalışanın başının üstünde görünecek kısa görev özeti (en fazla 6-7 kelime)" } }, required: ["ajan", "gorev", "ozet"] } }, baglam: { type: "string", description: "Ajanlara verilecek ek bağlam" } }, required: ["gorevler"] } },
   { name: "gorev_bekle", description: "Görevlerin bitmesini en fazla bekle_sn saniye bekler ve durumlarını/raporlarını döndürür.", inputSchema: { type: "object", properties: { idler: { type: "array", items: { type: "string" } }, bekle_sn: { type: "number", description: "0-50 (varsayılan 45)" } }, required: ["idler"] } },
   { name: "tez_analizi_baslat", description: "Panelin tam tez analizi akışını başlatır (.docx, .pdf, .txt, .md). Uzun sürer; ilerlemeyi ofis_durumu ile izle.", inputSchema: { type: "object", properties: { yol: { type: "string", description: "taslak/ altındaki tez dosyası" } }, required: ["yol"] } },
@@ -174,6 +177,21 @@ async function cagir(ad, a) {
     const v = await istek("/api/tarama/dogrula", { kunye: a.kunye });
     return `Durum: ${v.durum}${v.skor != null ? ` (%${v.skor})` : ""}\n${v.mesaj}\n\n` +
       (v.eslesenler || []).map((r, i) => `${i + 1}. ${r.kunye}${r.doi ? " | DOI: https://doi.org/" + r.doi : ""}`).join("\n");
+  }
+  if (ad === "zotero_durum") {
+    const z = await istek("/api/zotero/durum");
+    const kol = (z.koleksiyonlar || []).map(c => `- ${c.ad} (key=${c.key}, ${c.sayi} kaynak)`).join("\n");
+    return `Zotero: ${z.acik ? "Açık (sürüm " + z.surum + ")" : "Kapalı"} · Connector: ${z.connector ? "evet" : "hayır"} · Yerel API: ${z.yerelApi ? "evet" : "hayır"}\n${z.mesaj}` + (kol ? `\n\nKoleksiyonlar:\n${kol}` : "");
+  }
+  if (ad === "zotero_aktar") {
+    durumBildir("okuyor", "Zotero kaynakları aktarılıyor", "kutuphane");
+    const v = await istek("/api/zotero/aktar", { koleksiyon: a.koleksiyon || "", koleksiyonAd: a.koleksiyon_ad || "", sorgu: a.sorgu || "", limit: a.limit || 50 });
+    return `Zotero'dan ${v.sayi} kaynak ${v.yol} dosyasına aktarıldı.`;
+  }
+  if (ad === "zotero_gonder") {
+    durumBildir("yaziyor", "Zotero'ya kaydediliyor", "kutuphane");
+    const v = await istek("/api/zotero/gonder", { sonuclar: a.sonuclar });
+    return v.mesaj || `${v.sayi} kaynak Zotero'ya gönderildi.`;
   }
   if (ad === "gorev_ver") {
     const v = await istek("/api/gorev", { gorevler: a.gorevler, baglam: a.baglam });

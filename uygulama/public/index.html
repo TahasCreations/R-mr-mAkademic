@@ -181,7 +181,7 @@
   <div class="sayfa aktif" id="sohbet"></div>
   <div class="sayfa" id="gunluk"></div>
   <div class="sayfa" id="dosyalar">
-    <div id="birak">Dosyaları buraya sürükleyin<br><small>.docx, .pdf, .txt, .md — taranmış (resim) PDF dâhil</small><br><br>
+    <div id="birak">Dosyaları buraya sürükleyin<br><small>.docx, .pdf, .txt, .md, .ris, .bib — taranmış (resim) PDF ve Zotero dışa aktarımları dâhil</small><br><br>
       Hedef: <label><input type="radio" name="hk" value="kaynaklar" checked> kaynaklar</label> <label><input type="radio" name="hk" value="taslak"> taslak</label> <label><input type="radio" name="hk" value="notlarim"> notlarım</label></div>
     <div id="sentezKutu">
       <b>Notlarımdan paragraf planı</b>
@@ -210,8 +210,25 @@
         <label><input type="checkbox" id="taramaOa"> Yalnızca açık erişim</label>
       </div>
       <div id="taramaBilgi" style="font-size:12px;color:var(--muted)"></div>
-      <div id="taramaKaydetBar" style="display:none;margin-top:8px"><button class="btn ikincil" id="taramaKaydetBtn">Seçilenleri kaynaklara kaydet</button></div>
+      <div id="taramaKaydetBar" style="display:none;margin-top:8px"><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn ikincil" id="taramaKaydetBtn">Seçilenleri kaynaklara kaydet</button><button class="btn ikincil" id="zoteroGonderBtn" title="Seçili yayınları açık Zotero koleksiyonunuza gönderir">📤 Zotero'ya gönder</button><button class="btn ikincil" id="zoteroRisBtn" title="Zotero ile doğrudan açılan .ris dosyası olarak indirir">📥 Zotero (.ris)</button><button class="btn ikincil" id="zoteroBibBtn" title="Zotero / Better BibTeX / LaTeX için .bib indirir">📥 BibTeX (.bib)</button></div></div>
       <div id="taramaSonuc"></div>
+    </div>
+    <div class="tarama-kutu" id="zoteroKutu">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <h3 style="margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Zotero kütüphanesi <span class="etk" id="zoteroDurumEtiket">Denetleniyor</span></h3>
+        <button class="alt-btn" id="zoteroYenileBtn" type="button">Yenile</button>
+      </div>
+      <p id="zoteroBilgi">Açık Zotero masaüstü uygulaması (port 23119) veya dışa aktarılan <code>.ris</code> / <code>.bib</code> / <code>CSL JSON</code> dosyalarıyla çalışır.</p>
+      <div class="tarama-satir" id="zoteroCanliSatir" style="display:none;margin-bottom:8px">
+        <select id="zoteroKoleksiyon" aria-label="Zotero koleksiyonu" style="flex:1;min-width:160px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:7px 9px;font:13px var(--ui)"></select>
+        <input id="zoteroAra" type="text" style="flex:1;min-width:140px" placeholder="Filtre (isteğe bağlı, ör. cerrahi)">
+        <button class="btn" id="zoteroAktarBtn" type="button">Zotero'dan kaynaklara aktar</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input type="file" id="zoteroDosyaInput" accept=".ris,.bib,.json" style="display:none">
+        <button class="btn ikincil" id="zoteroDosyaBtn" type="button">📂 .ris / .bib / Zotero JSON yükle</button>
+        <span id="zoteroAktarSonuc" style="font-size:12px;color:var(--muted)"></span>
+      </div>
     </div>
     <div class="tarama-kutu">
       <h3>Künye / DOI doğrulama</h3>
@@ -616,7 +633,7 @@ function dosyalariCiz(l) {
   const ad = { word: "Word çıktıları", notlarim: "Notlarım", taslak: "Taslaklarınız", kaynaklar: "Kaynaklar", notlar: "Ekip notları", diger: "Diğer" };
   document.getElementById("dliste").innerHTML = Object.entries(gruplar).map(([k, v]) => `<div class="grup">${ad[k]} (${v.length})</div>` + (v.length ? v.sort((a, b) => b.zaman - a.zaman).map(f => {
     const pdfMi = /\.pdf$/i.test(f.yol);
-    const mdMi = /\.(md|txt)$/i.test(f.yol);
+    const mdMi = /\.(md|txt|ris|bib)$/i.test(f.yol);
     const docxMi = /\.docx$/i.test(f.yol);
     const analizBtn = /^taslak\/[^/]+\.(docx|pdf|txt|md)$/i.test(f.yol) ? `<button class="analiz" data-analiz="${esc(f.yol)}" title="Ekip belgeyi bölüm bölüm okur, tez haritası ve geliştirme planı çıkarır">Analiz et</button>` : "";
     const taraBtn = pdfMi ? `<button class="alt-btn alt-kucuk" data-tara="${esc(f.yol)}" title="PDF metnini çıkar veya taranmış sayfaları OCR ile oku">OCR / Tara</button>` : "";
@@ -698,6 +715,7 @@ birak.addEventListener("drop", async e => {
 document.querySelectorAll("#sekmeler button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#sekmeler button,.sayfa").forEach(x => x.classList.remove("aktif"));
   b.classList.add("aktif"); document.getElementById(b.dataset.s).classList.add("aktif");
+  if (b.dataset.s === "tarama" && typeof zoteroDurumYenile === "function") zoteroDurumYenile();
 });
 const girdi = document.getElementById("girdi"), gonder = document.getElementById("gonder");
 const ekDosyalar = [];
@@ -1036,6 +1054,87 @@ document.getElementById("taramaKaydetBtn").onclick = async () => {
   if (r.hata) return alert(r.hata);
   document.getElementById("taramaBilgi").textContent = `✓ ${sec.length} kaynak ${r.yol} dosyasına kaydedildi (Dosyalar sekmesinde görebilirsiniz).`;
 };
+function seciliTaramaYayinlari() {
+  const sec = [...document.querySelectorAll(".tsec:checked")].map(x => sonTaramaSonuclari[Number(x.dataset.i)]).filter(Boolean);
+  if (!sec.length) { alert("Önce en az bir kaynak seçin."); return null; }
+  return sec;
+}
+document.getElementById("zoteroGonderBtn").onclick = async () => {
+  const sec = seciliTaramaYayinlari(); if (!sec) return;
+  const b = document.getElementById("zoteroGonderBtn");
+  b.disabled = true; b.textContent = "Gönderiliyor…";
+  const r = await fetch("/api/zotero/gonder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sonuclar: sec }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  b.disabled = false; b.textContent = "📤 Zotero'ya gönder";
+  const bilgi = document.getElementById("taramaBilgi");
+  if (r.hata) { alert(r.hata); return; }
+  bilgi.textContent = "✓ " + r.mesaj;
+};
+async function zoteroDosyaIndir(bicim) {
+  const sec = seciliTaramaYayinlari(); if (!sec) return;
+  const konu = document.getElementById("taramaSorgu").value.trim() || "zotero-kaynaklar";
+  const res = await fetch("/api/zotero/disari", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ konu, sonuclar: sec, bicim }) });
+  if (!res.ok) { const e = await res.json().catch(() => ({})); return alert(e.hata || "Dışa aktarma başarısız."); }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = `${konu.toLowerCase().replace(/[^a-z0-9çğıöşü]+/gi, "-").slice(0, 36) || "zotero"}.${bicim}`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+document.getElementById("zoteroRisBtn").onclick = () => zoteroDosyaIndir("ris");
+document.getElementById("zoteroBibBtn").onclick = () => zoteroDosyaIndir("bib");
+
+async function zoteroDurumYenile() {
+  const et = document.getElementById("zoteroDurumEtiket"), bg = document.getElementById("zoteroBilgi");
+  const sat = document.getElementById("zoteroCanliSatir"), sel = document.getElementById("zoteroKoleksiyon");
+  if (!et) return;
+  try {
+    const z = await fetch("/api/zotero/durum").then(x => x.json());
+    if (z.yerelApi) {
+      etiket(et, "ok", `✓ Zotero ${z.surum || ""} bağlı`);
+      sat.style.display = "";
+      const onceki = sel.value;
+      sel.innerHTML = `<option value="">Tüm Zotero kütüphanesi (son 50)</option>` +
+        (z.koleksiyonlar || []).map(c => `<option value="${esc(c.key)}" data-ad="${esc(c.ad)}">${esc(c.ad)}${c.sayi ? ` (${c.sayi})` : ""}</option>`).join("");
+      if (onceki && [...sel.options].some(o => o.value === onceki)) sel.value = onceki;
+    } else if (z.connector) {
+      etiket(et, "uyari", `Zotero ${z.surum || ""} · Yalnızca gönderim`);
+      sat.style.display = "none";
+    } else {
+      etiket(et, "uyari", "Açık değil · Dosya modu hazır");
+      sat.style.display = "none";
+    }
+    bg.textContent = z.mesaj || "";
+  } catch {
+    etiket(et, "uyari", "Durum alınamadı");
+    sat.style.display = "none";
+  }
+}
+document.getElementById("zoteroYenileBtn").onclick = zoteroDurumYenile;
+document.getElementById("zoteroAktarBtn").onclick = async () => {
+  const sel = document.getElementById("zoteroKoleksiyon");
+  const opt = sel.options[sel.selectedIndex];
+  const koleksiyon = sel.value;
+  const koleksiyonAd = koleksiyon && opt ? (opt.dataset.ad || opt.textContent) : "Tüm Kütüphane";
+  const sorgu = document.getElementById("zoteroAra").value.trim();
+  const out = document.getElementById("zoteroAktarSonuc"), btn = document.getElementById("zoteroAktarBtn");
+  btn.disabled = true; btn.textContent = "Aktarılıyor…"; out.textContent = "";
+  const r = await fetch("/api/zotero/aktar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ koleksiyon, koleksiyonAd, sorgu }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  btn.disabled = false; btn.textContent = "Zotero'dan kaynaklara aktar";
+  out.style.color = r.hata ? "var(--hata)" : "var(--ok)";
+  out.textContent = r.hata ? "✗ " + r.hata : `✓ ${r.sayi} kaynak ${r.yol} dosyasına aktarıldı.`;
+};
+document.getElementById("zoteroDosyaBtn").onclick = () => document.getElementById("zoteroDosyaInput").click();
+document.getElementById("zoteroDosyaInput").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  const out = document.getElementById("zoteroAktarSonuc");
+  out.style.color = "var(--muted)"; out.textContent = "Dosya çözümleniyor…";
+  const icerik = await f.text();
+  const r = await fetch("/api/zotero/aktar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dosyaAd: f.name, icerik }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  out.style.color = r.hata ? "var(--hata)" : "var(--ok)";
+  out.textContent = r.hata ? "✗ " + r.hata : `✓ ${r.sayi} kaynak ${r.yol} dosyasına aktarıldı.`;
+};
 document.getElementById("dogrulaBtn").onclick = async () => {
   const kunye = document.getElementById("dogrulaGirdi").value.trim();
   if (!kunye) return;
@@ -1092,6 +1191,7 @@ document.getElementById("kapatBtn").onclick = async () => {
   if (s.surum) document.querySelector("#ust img").title = `Sürüm ${s.surum.kisa} · ${s.surum.tarih}\n${s.surum.mesaj}`;
   aktifYaz(s.aktifTez); s.gecmis.forEach(sohbetEkle); s.gunluk.forEach(g => gunlukEkle(g, false)); dosyalariCiz(s.dosyalar); kullanimYaz(s.kullanim); mesgulYaz(s.mesgul);
   kurulumYaz(s.kurulum);
+  if (typeof zoteroDurumYenile === "function") zoteroDurumYenile();
   if (s.kurulum && s.kurulum.eksik) kurulumAc();
   if (!s.gecmis.length) { sohbetEkle({ rol: "koordinator", t: Date.now(), metin: karsilamaMetni() }); sohbetEl.lastElementChild.id = "karsilama"; }
   let kayitliGorunum = "ofis"; try { kayitliGorunum = localStorage.getItem("tezOfisiGorunum") || "ofis"; } catch {}
