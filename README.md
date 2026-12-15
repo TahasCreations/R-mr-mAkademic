@@ -73,7 +73,7 @@
 
 ---
 
-### 2. İlk Açılışta 3 Ayarı Yapın (Kurulum Ekranı)
+### 2. İlk Açılış Ayarları (Kurulum Ekranı)
 
 Uygulama ilk açıldığında **Kurulum** penceresi gelir (sonradan sağ üstteki **Kurulum** düğmesinden her zaman açabilirsiniz):
 
@@ -98,6 +98,9 @@ Uygulamayı kendi başına da kullanabilirsiniz; ama isterseniz dışarıdaki bi
 **Rolünüz**, **Belge türü**, **Alan ailesi** ve **Atıf stili** (*APA 7, Vancouver, AMA, IEEE, Chicago, Harvard, MLA, Kurum/dergi kılavuzu*) seçeneklerini işaretleyip **Profili kaydet**'e basın:
 - Tıp veya sağlık alanlarından birini seçtiğinizde açılan **Tıpta uzmanlık / sağlık branşı (hızlı seçim)** listesinden doğrudan kendi uzmanlık dalınızı (ör. *Genel Cerrahi, Kardiyoloji, Ortopedi ve Travmatoloji, İç Hastalıkları*) tek tıkla seçebilirsiniz.
 - Tıp/cerrahi/diş hekimliği alanlarında varsayılan atıf stili otomatik **`Vancouver`** olarak önerilir ve **Tarama** sekmesinde **`PubMed`** otomatik işaretlenir.
+
+#### Adım 4 — Ekip ve EVREN Modelleri *(İsteğe Bağlı)*
+Kurulum ekranının **4. Ekip ve EVREN modelleri** bölümünde her asistanın kullandığı EVREN modelini (`deepseek-v4.1-flash`, `glm-5.3`, `qwen3.8-flash-next`, `gemma-4-31b`, `qwen3-vl-30b`, `auto`) görebilir, isterseniz değiştirebilir veya **`EVREN'den canlı modelleri çek`** düğmesiyle hesabınızdaki yeni modelleri anında listeleyebilirsiniz. *(Varsayılana dönmek için `Varsayılanlara döndür` düğmesi her zaman hazırdır.)*
 
 ---
 
@@ -133,7 +136,7 @@ Sağ üstteki **Ofis / Sade** düğmesiyle iki görünüm arasında geçebilirsi
 ### 1. Dosya Gönderip Soru Sormak ve Word (`.docx`) Dosyası Almak
 
 En hızlı kullanım şekli sağ alttaki sohbet kutusudur:
-1. İnceletmek istediğiniz dosyayı (`.docx`, `.pdf`, `.txt`, `.md`, `.bib`, `.ris`) doğrudan **sohbet yazma kutusunun üzerine sürükleyin** ya da **`📎 Dosya`** düğmesine basıp seçin.
+1. İnceletmek istediğiniz bir veya **birden çok dosyayı/PDF'i** (`.docx`, `.pdf`, `.txt`, `.md`, `.bib`, `.ris`, `.json`, `.csv`) doğrudan **sohbet yazma kutusunun üzerine sürükleyin** ya da **`📎 Dosya`** düğmesine basıp seçin. Sayı sınırı yoktur; eklediğiniz dosyalar Kerem ile birlikte diğer tüm asistanlar tarafından baştan sona okunur.
 2. Kutuya ne yapılmasını istediğinizi yazın. Örnekler:
    - *"Bu makaleyi özetle ve ana bulgularını çıkar"*
    - *"Eklediğim uzmanlık tezinin gereç ve yöntem bölümünü jüri gözüyle eleştir"*
@@ -250,6 +253,10 @@ Kurulum ekranından **Google Antigravity**, **Gemini CLI** veya **Claude Desktop
 
 ## Sık Sorulan Sorular
 
+- **Birden fazla PDF veya büyük dosya yükledim, ekip hepsini okuyor mu?**  
+  Evet; artık 3 PDF ya da kısa adım sınırı yoktur. Kerem (`deepseek-v4.1-flash`, ~1M token bağlam) çok sayıda PDF'i birebir tam metin okur; Bora (`glm-5.3`), Deniz (`qwen3-vl-30b`), Selin, Murat, Elif ve Can da gönderilen bütün aktif dosyaları eksiksiz görür.
+- **Yanlış yüklediğim veya eskimiş dosyaları nasıl silerim?**  
+  **Dosyalar** sekmesinde dosya satırının sağındaki **`Sil`** düğmesine, önizleme penceresindeki **`Sil`** düğmesine veya klasör başlığındaki **`Temizle`** düğmesine basabilirsiniz. Eski sürüm yedekleri birikirse üstteki **`Yedekleri sil`** çubuğundan kaldırabilirsiniz; ajanlar silinen ve yedek dosyaları asla okumaz.
 - **Oluşturulan Word dosyalarını nerede bulurum?**  
   Sohbet yanıtının hemen altındaki **`📥 Word (.docx) indir`** düğmesine tıklayarak direkt indirebilirsiniz. Tüm Word dosyaları ayrıca **Dosyalar → Word çıktıları** (`calisma/word/`) klasöründe saklanır.
 - **Taranmış PDF yükledim ama yazılar okunmadı, ne yapmalıyım?**  
@@ -275,7 +282,7 @@ config.json        ← Ayarlarınız ve API anahtarınız (sadece bilgisayarın�
 calisma/           ← notlarım, kaynaklar, taslak, notlar ve word/ çıktıları
 ```
 
-İleri düzey ayarlar için `config.json` içinden `"otoKapanDakika"` (pencere kapalıyken kapanma süresi), `"mock": true` (anahtarsız deneme modu) veya `"port"` değiştirilebilir.
+İleri düzey ayarlar için Kurulum ekranından **Ekip ve EVREN modelleri** değiştirilebilir; ayrıca `config.json` içinden `"otoKapanDakika"` (pencere kapalıyken kapanma süresi), `"ajanMaxAdim"`, `"mock": true` (anahtarsız deneme modu) veya `"port"` düzenlenebilir.
 
 ---
 
