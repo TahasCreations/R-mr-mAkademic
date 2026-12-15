@@ -47,7 +47,7 @@ function baglantiKaydet(istemci) {
 const TALIMAT = `Tez Ofisi: tez, makale, proje önerisi, akademik yükselme dosyası ve teknik raporlar için çok ajanlı araştırma ve geri bildirim ekibi. Kullanıcının rolü (lisans, lisansüstü, doktora, doçent, profesör, danışman, araştırmacı), belge türü, alanı ve atıf stili ofis_durumu çıktısında kurulum.profil olarak yazar; yanıtlarını buna göre uyarla. Sen (Claude / Google Antigravity / Gemini CLI) ekibin ana beynisin.
 Ekip EVREN modelleriyle çalışır: literatur (Kerem), yontem (Selin), hakem (Murat), editor (Elif), apa (Can), koordinator (Defne, panelde yazarla konuşur).
 Çalışma şekli:
-1) ofis_durumu ile başla: aktif tez, dosyalar, panel sohbetinin son mesajları.
+1) ofis_durumu ile başla: aktif tez, en yeniden eskiye sıralı aktif dosyalar, panel sohbetinin son mesajları. Eski yedeklere/silinenlere dayanma; gereksiz/eski dosyaları dosya_sil ile kaldırabilirsin.
 2) Tezi anlamak için tez haritası notunu ve bolum_listesi/bolum_oku araçlarını kullan; uzun dosyaları (.docx ve .pdf dahil) kendin bölüm bölüm oku. Taranmış (resim) bir PDF için pdf_tara aracını kullan.
 Uzun bir işe başlarken gorevimi_yaz ile ofisteki görev özetini ayarla, bitince temizle.
 3) Canlı literatür taraması için literatur_tara (OpenAlex, Crossref, PubMed, arXiv), künye/DOI doğrulama için kunye_dogrula ve Zotero bağlantısı için zotero_durum / zotero_aktar / zotero_gonder araçlarını kullan; kaynak uydurma.
@@ -75,6 +75,7 @@ const TOOLS = [
   { name: "gorev_ver", description: "Bir ya da birden çok EVREN ajanına görev verir; görevler arka planda paralel çalışır ve ofiste görünür. Dönen görev id'leriyle gorev_bekle çağır. Ajanlar: literatur, yontem, hakem, editor, apa, koordinator.", inputSchema: { type: "object", properties: { gorevler: { type: "array", items: { type: "object", properties: { ajan: { type: "string" }, gorev: { type: "string", description: "Net görev; hangi dosya/bölüme bakacağını ve çıktının nereye yazılacağını (notlar/...) belirt" }, ozet: { type: "string", description: "Ofiste çalışanın başının üstünde görünecek kısa görev özeti (en fazla 6-7 kelime)" } }, required: ["ajan", "gorev", "ozet"] } }, baglam: { type: "string", description: "Ajanlara verilecek ek bağlam" } }, required: ["gorevler"] } },
   { name: "gorev_bekle", description: "Görevlerin bitmesini en fazla bekle_sn saniye bekler ve durumlarını/raporlarını döndürür.", inputSchema: { type: "object", properties: { idler: { type: "array", items: { type: "string" } }, bekle_sn: { type: "number", description: "0-50 (varsayılan 45)" } }, required: ["idler"] } },
   { name: "tez_analizi_baslat", description: "Panelin tam tez analizi akışını başlatır (.docx, .pdf, .txt, .md). Uzun sürer; ilerlemeyi ofis_durumu ile izle.", inputSchema: { type: "object", properties: { yol: { type: "string", description: "taslak/ altındaki tez dosyası" } }, required: ["yol"] } },
+  { name: "dosya_sil", description: "Çalışma klasöründen istenmeyen veya eski bir dosyayı (kaynaklar/, taslak/, notlarim/, notlar/, word/) siler; artık tarama ve analizlere dahil edilmez.", inputSchema: { type: "object", properties: { yol: { type: "string", description: "Çalışma klasörüne göre dosya yolu" } }, required: ["yol"] } },
   { name: "not_yaz", description: "notlar/ klasörüne Markdown not yazar (senin sentezlerin, planların).", inputSchema: { type: "object", properties: { yol: { type: "string", description: "notlar/... .md" }, icerik: { type: "string" } }, required: ["yol", "icerik"] } },
   { name: "word_olustur", description: "Markdown içeriğinden veya çalışma klasöründeki bir .md/.txt nottan biçimlendirilmiş Word (.docx) dosyası oluşturup word/ klasörüne kaydeder.", inputSchema: { type: "object", properties: { ad: { type: "string", description: "Oluşturulacak .docx dosya adı (ör. giris-inceleme-raporu)" }, icerik: { type: "string", description: "Markdown metin (yol verilmezse zorunlu)" }, yol: { type: "string", description: "İsteğe bağlı: dönüştürülecek mevcut dosya yolu (ör. notlar/taslak-giris.md)" } }, required: ["ad"] } },
   { name: "gorevimi_yaz", description: "Ofiste senin (Ana Beyin) başının üstünde görünen görev özetini ayarlar; iş bitince boş metinle temizle.", inputSchema: { type: "object", properties: { ozet: { type: "string" } }, required: ["ozet"] } },
@@ -207,6 +208,7 @@ async function cagir(ad, a) {
     durumBildir("toplanti", "Tez analizini başlattım");
     return "Tez analizi başladı. İlerlemeyi ofis_durumu ile izle; bitince notlar/ altında tez haritası, uzman notları ve geliştirme planı olur.";
   }
+  if (ad === "dosya_sil") { const v = await istek("/api/dosya/sil", { yol: a.yol }); return "Silindi: " + (v.silinenler || [a.yol]).join(", "); }
   if (ad === "not_yaz") { const v = await istek("/api/not", { yol: a.yol, icerik: a.icerik }); return "Kaydedildi: " + v.yol; }
   if (ad === "word_olustur") {
     const v = await istek("/api/word", { ad: a.ad, icerik: a.icerik, yol: a.yol, kaydet: true });

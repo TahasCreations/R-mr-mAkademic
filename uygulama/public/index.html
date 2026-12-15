@@ -98,7 +98,8 @@
   .gl span{color:var(--muted)}
   .dosya{display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px}
   .dosya:hover{background:var(--panel2)}.dosya small{color:var(--muted)}
-  .grup{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 4px}
+  .grup{font-size:12px;font-weight:600;color:var(--muted);margin:14px 0 4px;display:flex;justify-content:space-between;align-items:center}
+  #arsivBar{display:none;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;margin:0 0 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:12px;color:var(--soluk)}
   #birak{border:2px dashed var(--line);border-radius:10px;padding:16px;text-align:center;color:var(--muted);font-size:13px;margin-bottom:6px}
   #birak.ustunde{border-color:var(--vurgu);color:var(--text)}
   #sentezKutu{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px;background:var(--panel2)}
@@ -140,6 +141,7 @@
   .alt-btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:5px;padding:3px 9px;font:600 11.5px var(--ui);cursor:pointer}
   .alt-btn:hover{border-color:var(--vurgu)}
   .alt-kucuk{padding:2px 7px;font-size:11px}
+  .alt-sil:hover{border-color:var(--hata);color:var(--hata)}
   .ab-satir{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
   .ab-satir:first-of-type{border-top:0;padding-top:0;margin-top:4px}
   .ab-bas{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -190,6 +192,7 @@
       <p style="margin-top:12px">İsterseniz Kerem, seçtiğiniz plandaki maddelere ve kaynaklarınıza dayanarak ilk taslak paragrafları yazar (<i>notlar/taslak-…</i>). Taslağı okuyup kendi sözlerinizle düzenlersiniz.</p>
       <div class="satir"><select id="taslakPlan" aria-label="Paragraf planı" disabled><option>Önce plan çıkarın</option></select><button class="btn ikincil" id="taslakBtn" disabled title="Seçili paragraf planını taslak paragraflara döker">Metne dök</button></div>
     </div>
+    <div id="arsivBar"></div>
     <div id="dliste"></div>
   </div>
   <div class="sayfa" id="tarama">
@@ -626,26 +629,54 @@ function planlariCiz(l) {
   if (planlar.some(f => f.yol === onceki)) sec.value = onceki;
   sec.disabled = btn.disabled = !planlar.length;
 }
+const SILINEBILIR_KLASORLER = new Set(["word", "notlarim", "taslak", "kaynaklar", "notlar"]);
+function dosyaSilinebilirMi(yol) { return SILINEBILIR_KLASORLER.has(String(yol || "").split("/")[0]); }
+function arsivYaz(sayi) {
+  const b = document.getElementById("arsivBar"); if (!b) return;
+  const n = Number(sayi || 0);
+  if (!n) { b.style.display = "none"; b.innerHTML = ""; return; }
+  b.style.display = "flex";
+  b.innerHTML = `<span>🗂️ <b>${n}</b> eski yedek sürüm arka planda tutuluyor (ajanlar bunları okumaz).</span><button class="alt-btn alt-kucuk alt-sil" id="arsivTemizleBtn" type="button" title="Eski sürüm yedeklerini diskten temizler">Yedekleri sil</button>`;
+  document.getElementById("arsivTemizleBtn").onclick = async () => {
+    if (!confirm(`Arka planda saklanan ${n} eski yedek sürüm kalıcı olarak silinsin mi?`)) return;
+    const r = await fetch("/api/klasor/temizle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ klasor: "eski-surumler" }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+    if (r.hata) alert(r.hata); else arsivYaz(r.arsivSayisi || 0);
+  };
+}
 function dosyalariCiz(l) {
   planlariCiz(l);
   const gruplar = { word: [], notlarim: [], taslak: [], kaynaklar: [], notlar: [], diger: [] };
   for (const f of l) (gruplar[f.yol.split("/")[0]] || gruplar.diger).push(f);
   const ad = { word: "Word çıktıları", notlarim: "Notlarım", taslak: "Taslaklarınız", kaynaklar: "Kaynaklar", notlar: "Ekip notları", diger: "Diğer" };
-  document.getElementById("dliste").innerHTML = Object.entries(gruplar).map(([k, v]) => `<div class="grup">${ad[k]} (${v.length})</div>` + (v.length ? v.sort((a, b) => b.zaman - a.zaman).map(f => {
-    const pdfMi = /\.pdf$/i.test(f.yol);
-    const mdMi = /\.(md|txt|ris|bib)$/i.test(f.yol);
-    const docxMi = /\.docx$/i.test(f.yol);
-    const analizBtn = /^taslak\/[^/]+\.(docx|pdf|txt|md)$/i.test(f.yol) ? `<button class="analiz" data-analiz="${esc(f.yol)}" title="Ekip belgeyi bölüm bölüm okur, tez haritası ve geliştirme planı çıkarır">Analiz et</button>` : "";
-    const taraBtn = pdfMi ? `<button class="alt-btn alt-kucuk" data-tara="${esc(f.yol)}" title="PDF metnini çıkar veya taranmış sayfaları OCR ile oku">OCR / Tara</button>` : "";
-    const indirBtn = docxMi ? `<a class="alt-btn alt-kucuk" href="/api/indir?yol=${encodeURIComponent(f.yol)}" download onclick="event.stopPropagation()" title="Word dosyasını indir">İndir</a>`
-      : mdMi ? `<a class="alt-btn alt-kucuk" href="/api/word?yol=${encodeURIComponent(f.yol)}&kaydet=1" download onclick="event.stopPropagation()" title="Bu notu Word (.docx) olarak indir">Word</a>` : "";
-    return `<div class="dosya" data-yol="${esc(f.yol)}"><span>${esc(f.yol.split("/").slice(1).join("/") || f.yol)}</span><span class="sag"><small>${boyutYaz(f.boyut)}</small>${taraBtn}${indirBtn}${analizBtn}</span></div>`;
-  }).join("") : `<small style="color:var(--muted)">—</small>`)).join("");
+  document.getElementById("dliste").innerHTML = Object.entries(gruplar).map(([k, v]) => {
+    const temizleBtn = (v.length && SILINEBILIR_KLASORLER.has(k))
+      ? `<button class="alt-btn alt-kucuk alt-sil" data-temizle="${k}" title="${ad[k]} klasöründeki tüm dosyaları kaldırır">Temizle</button>` : "";
+    return `<div class="grup"><span>${ad[k]} (${v.length})</span>${temizleBtn}</div>` + (v.length ? v.sort((a, b) => b.zaman - a.zaman).map(f => {
+      const pdfMi = /\.pdf$/i.test(f.yol);
+      const mdMi = /\.(md|txt|ris|bib)$/i.test(f.yol);
+      const docxMi = /\.docx$/i.test(f.yol);
+      const analizBtn = /^taslak\/[^/]+\.(docx|pdf|txt|md)$/i.test(f.yol) ? `<button class="analiz" data-analiz="${esc(f.yol)}" title="Ekip belgeyi bölüm bölüm okur, tez haritası ve geliştirme planı çıkarır">Analiz et</button>` : "";
+      const taraBtn = pdfMi ? `<button class="alt-btn alt-kucuk" data-tara="${esc(f.yol)}" title="PDF metnini çıkar veya taranmış sayfaları OCR ile oku">OCR / Tara</button>` : "";
+      const indirBtn = docxMi ? `<a class="alt-btn alt-kucuk" href="/api/indir?yol=${encodeURIComponent(f.yol)}" download onclick="event.stopPropagation()" title="Word dosyasını indir">İndir</a>`
+        : mdMi ? `<a class="alt-btn alt-kucuk" href="/api/word?yol=${encodeURIComponent(f.yol)}&kaydet=1" download onclick="event.stopPropagation()" title="Bu notu Word (.docx) olarak indir">Word</a>` : "";
+      const silBtn = SILINEBILIR_KLASORLER.has(k) ? `<button class="alt-btn alt-kucuk alt-sil" data-sil="${esc(f.yol)}" title="Bu dosyayı kalıcı olarak sil">Sil</button>` : "";
+      return `<div class="dosya" data-yol="${esc(f.yol)}"><span>${esc(f.yol.split("/").slice(1).join("/") || f.yol)}</span><span class="sag"><small>${boyutYaz(f.boyut)}</small>${taraBtn}${indirBtn}${analizBtn}${silBtn}</span></div>`;
+    }).join("") : `<small style="color:var(--muted)">—</small>`);
+  }).join("");
 }
 async function pdfTaramaCalistir(yol, motor = "otomatik") {
   const v = await fetch("/api/pdf/tara", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ yol, motor, zorla: true }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
   if (v.hata) { alert(v.hata); return null; }
   return v;
+}
+async function dosyaSilIstegi(yol) {
+  if (!confirm(`${yol} kalıcı olarak silinsin mi?`)) return false;
+  const r = await fetch("/api/dosya/sil", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ yol }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  if (r.hata) { alert(r.hata); return false; }
+  const idx = ekDosyalar.indexOf(yol); if (idx >= 0) { ekDosyalar.splice(idx, 1); ekDosyaCiz(); }
+  if (r.dosyalar) dosyalariCiz(r.dosyalar);
+  if (r.arsivSayisi !== undefined) arsivYaz(r.arsivSayisi);
+  return true;
 }
 function modalDosyaAc(yol, v) {
   document.getElementById("mbaslik").textContent = yol;
@@ -655,7 +686,13 @@ function modalDosyaAc(yol, v) {
   const wordAktarBtn = docxMi
     ? `<a class="btn ikincil" href="/api/indir?yol=${encodeURIComponent(yol)}" download>📥 Word indir</a>`
     : `<a class="btn ikincil" href="/api/word?yol=${encodeURIComponent(yol)}&kaydet=1" download>📥 Word (.docx) indir</a>`;
-  ey.innerHTML = (pdfMi ? `<button class="btn ikincil" id="mOcrBtn" title="Windows/Tesseract OCR ile yeniden tara">OCR ile tara</button><button class="btn ikincil" id="mEvrenBtn" title="EVREN görsel yapay zekâ modeliyle sayfaları oku">Görsel YZ ile tara</button>` : "") + wordAktarBtn + `<button class="btn ikincil" onclick="modal.style.display='none'">Kapat</button>`;
+  const silBtn = dosyaSilinebilirMi(yol) ? `<button class="btn ikincil alt-sil" id="mSilBtn" title="Bu dosyayı kalıcı olarak sil">🗑 Sil</button>` : "";
+  ey.innerHTML = (pdfMi ? `<button class="btn ikincil" id="mOcrBtn" title="Windows/Tesseract OCR ile yeniden tara">OCR ile tara</button><button class="btn ikincil" id="mEvrenBtn" title="EVREN görsel yapay zekâ modeliyle sayfaları oku">Görsel YZ ile tara</button>` : "") + wordAktarBtn + silBtn + `<button class="btn ikincil" onclick="modal.style.display='none'">Kapat</button>`;
+  if (dosyaSilinebilirMi(yol)) {
+    document.getElementById("mSilBtn").onclick = async () => {
+      if (await dosyaSilIstegi(yol)) modal.style.display = "none";
+    };
+  }
   if (pdfMi) {
     document.getElementById("mOcrBtn").onclick = async () => {
       document.getElementById("micerik").textContent = "PDF OCR ile taranıyor, lütfen bekleyin…";
@@ -672,6 +709,27 @@ function modalDosyaAc(yol, v) {
   modal.style.display = "flex";
 }
 document.getElementById("dliste").addEventListener("click", async e => {
+  const tem = e.target.closest("[data-temizle]");
+  if (tem) {
+    const kl = tem.dataset.temizle;
+    if (!confirm(`${kl}/ klasöründeki tüm dosyalar kalıcı olarak silinsin mi?`)) return;
+    tem.disabled = true;
+    const r = await fetch("/api/klasor/temizle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ klasor: kl }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+    tem.disabled = false;
+    if (r.hata) alert(r.hata);
+    else {
+      for (let i = ekDosyalar.length - 1; i >= 0; i--) if (ekDosyalar[i].startsWith(kl + "/")) ekDosyalar.splice(i, 1);
+      ekDosyaCiz();
+      if (r.dosyalar) dosyalariCiz(r.dosyalar);
+      if (r.arsivSayisi !== undefined) arsivYaz(r.arsivSayisi);
+    }
+    return;
+  }
+  const sil = e.target.closest("[data-sil]");
+  if (sil) {
+    await dosyaSilIstegi(sil.dataset.sil);
+    return;
+  }
   const tr = e.target.closest("[data-tara]");
   if (tr) {
     tr.disabled = true; tr.textContent = "Taranıyor…";
@@ -785,7 +843,7 @@ girdi.addEventListener("keydown", e => {
   }
 });
 document.getElementById("sifirla").onclick = async () => { if (confirm("Sohbet geçmişi temizlensin mi? (Dosyalar ve notlar kalır)")) { await fetch("/api/sifirla", { method: "POST" }); sohbetEl.innerHTML = ""; gunlukEl.innerHTML = ""; sohbetEkle({ rol: "koordinator", t: Date.now(), metin: karsilamaMetni() }); sohbetEl.lastElementChild.id = "karsilama"; } };
-function aktifYaz(y) { const a = document.getElementById("aktif"); if (!y) return; a.style.display = ""; a.textContent = "📘 " + y.split("/").pop(); a.title = "Ekip bu tezi bağlam olarak kullanıyor"; }
+function aktifYaz(y) { const a = document.getElementById("aktif"); if (!y) { a.style.display = "none"; a.textContent = ""; return; } a.style.display = ""; a.textContent = "📘 " + y.split("/").pop(); a.title = "Ekip bu tezi bağlam olarak kullanıyor"; }
 const sayi = n => n >= 1e6 ? (n / 1e6).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " milyon" : n >= 1000 ? (n / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " bin" : String(n);
 function kullanimYaz(k) { const e = document.getElementById("token"); e.textContent = `${sayi(k.girdi + k.cikti)} token`; e.title = `Bu oturumda ${k.istek} istek, ${sayi(k.girdi + k.cikti)} token` + (k.kalan ? `; günlük kotadan kalan: ${sayi(Number(k.kalan))}` : ""); }
 function mesgulYaz(m) { document.getElementById("calisiyor").textContent = m ? "● Ekip çalışıyor… (yeni mesajlar sıraya alınır)" : ""; }
@@ -1203,7 +1261,7 @@ document.getElementById("kapatBtn").onclick = async () => {
   ajanKur(s.ajanlar);
   simdikiSurum = s.surum; guncelYaz(s.guncelleme);
   if (s.surum) document.querySelector("#ust img").title = `Sürüm ${s.surum.kisa} · ${s.surum.tarih}\n${s.surum.mesaj}`;
-  aktifYaz(s.aktifTez); s.gecmis.forEach(sohbetEkle); s.gunluk.forEach(g => gunlukEkle(g, false)); dosyalariCiz(s.dosyalar); kullanimYaz(s.kullanim); mesgulYaz(s.mesgul);
+  aktifYaz(s.aktifTez); s.gecmis.forEach(sohbetEkle); s.gunluk.forEach(g => gunlukEkle(g, false)); dosyalariCiz(s.dosyalar); arsivYaz(s.arsivSayisi || 0); kullanimYaz(s.kullanim); mesgulYaz(s.mesgul);
   kurulumYaz(s.kurulum);
   if (typeof zoteroDurumYenile === "function") zoteroDurumYenile();
   if (s.kurulum && s.kurulum.eksik) kurulumAc();
@@ -1216,6 +1274,7 @@ document.getElementById("kapatBtn").onclick = async () => {
   es.addEventListener("sohbet", e => sohbetEkle(JSON.parse(e.data)));
   es.addEventListener("gunluk", e => gunlukEkle(JSON.parse(e.data), true));
   es.addEventListener("dosyalar", e => dosyalariCiz(JSON.parse(e.data)));
+  es.addEventListener("arsiv", e => arsivYaz(JSON.parse(e.data).sayi));
   es.addEventListener("kullanim", e => kullanimYaz(JSON.parse(e.data)));
   es.addEventListener("mesgul", e => mesgulYaz(JSON.parse(e.data)));
   es.addEventListener("ilerleme", e => { const v = JSON.parse(e.data), c = document.getElementById("cubuk"); c.style.display = v.yuzde >= 100 ? "none" : "block"; c.firstChild.style.width = v.yuzde + "%"; if (v.asama) document.getElementById("calisiyor").textContent = "● " + v.asama; });

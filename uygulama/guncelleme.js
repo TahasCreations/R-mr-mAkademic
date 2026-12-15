@@ -133,8 +133,13 @@ async function zipGuncelle(son) {
   }
   if (!dosyalar.some(d => d.ic === "uygulama/server.js")) throw new Error("İndirilen sürüm beklenen dosyaları içermiyor; güncelleme yapılmadı.");
   // Önce geçici klasöre yaz, sonra yerine koy (yarım kalan güncelleme uygulamayı bozmasın)
+  const silYol = p => {
+    if (!fs.existsSync(p)) return;
+    if (fs.lstatSync(p).isDirectory()) { for (const e of fs.readdirSync(p)) silYol(path.join(p, e)); fs.rmdirSync(p); }
+    else fs.unlinkSync(p);
+  };
   const gecici = path.join(KOK, ".guncelleme-gecici");
-  fs.rmSync(gecici, { recursive: true, force: true });
+  silYol(gecici);
   for (const d of dosyalar) { const h = path.join(gecici, d.ic); fs.mkdirSync(path.dirname(h), { recursive: true }); fs.writeFileSync(h, d.veri); }
   const yeniSet = new Set(dosyalar.map(d => d.ic));
   const yerel = yerelKorunan(), farkli = [];
@@ -149,8 +154,8 @@ async function zipGuncelle(son) {
     fs.copyFileSync(path.join(gecici, d.ic), hedef);
   }
   // Yeni sürümde artık olmayan eski uygulama dosyalarını kaldır (yalnızca uygulama/ içinde)
-  for (const g of uygulamaDosyalari()) if (!yeniSet.has(g) && !yerel.has(g) && !g.endsWith("/.surum.json")) fs.rmSync(path.join(KOK, g), { force: true });
-  fs.rmSync(gecici, { recursive: true, force: true });
+  for (const g of uygulamaDosyalari()) if (!yeniSet.has(g) && !yerel.has(g) && !g.endsWith("/.surum.json")) silYol(path.join(KOK, g));
+  silYol(gecici);
   fs.writeFileSync(SURUM_DOSYASI, JSON.stringify({ sha: son.sha, kisa: son.kisa, mesaj: son.mesaj, tarih: son.tarih, kurulma: Date.now(), yerelKorunan: farkli }));
   return farkli;
 }
@@ -164,11 +169,16 @@ const ESKI_KLASORLER = ["public", "docs"];
 function eskiDuzeniTemizle() {
   if (mod() === "git" || !fs.existsSync(path.join(UYG, "server.js")) || path.basename(UYG) !== "uygulama") return [];
   const silinen = [];
-  for (const a of ESKI_DOSYALAR) { const p = path.join(KOK, a); if (fs.existsSync(p) && fs.statSync(p).isFile()) { fs.rmSync(p, { force: true }); silinen.push(a); } }
+  const silYol = p => {
+    if (!fs.existsSync(p)) return;
+    if (fs.lstatSync(p).isDirectory()) { for (const e of fs.readdirSync(p)) silYol(path.join(p, e)); fs.rmdirSync(p); }
+    else fs.unlinkSync(p);
+  };
+  for (const a of ESKI_DOSYALAR) { const p = path.join(KOK, a); if (fs.existsSync(p) && fs.statSync(p).isFile()) { silYol(p); silinen.push(a); } }
   for (const a of ESKI_KLASORLER) {
     const p = path.join(KOK, a);
     // yalnızca Tez Ofisi'nin kendi eski klasörleri (public/index.html ya da docs/gorseller içeren)
-    if (fs.existsSync(path.join(p, a === "public" ? "index.html" : "gorseller"))) { fs.rmSync(p, { recursive: true, force: true }); silinen.push(a + "/"); }
+    if (fs.existsSync(path.join(p, a === "public" ? "index.html" : "gorseller"))) { silYol(p); silinen.push(a + "/"); }
   }
   return silinen;
 }

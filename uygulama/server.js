@@ -169,18 +169,38 @@ function guvenliYol(goreli) {
   if (p !== AYAR.calisma && !p.startsWith(AYAR.calisma + path.sep)) throw new Error("Çalışma klasörü dışına erişim yok: " + goreli);
   return p;
 }
-function dosyaListesi() {
+const ARSIV_KLASOR = "eski-surumler";
+const SILINEBILIR_KOKLER = new Set(["kaynaklar", "taslak", "notlarim", "notlar", "word"]);
+function dosyaListesi(secenek = {}) {
+  const { arsivDahil = false } = secenek;
   const out = [];
   (function gez(d, on, derinlik) {
     if (derinlik > 4) return;
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       if (e.name.startsWith(".")) continue;
+      if (!arsivDahil && e.name === ARSIV_KLASOR) continue;
       const g = on ? on + "/" + e.name : e.name;
       if (e.isDirectory()) gez(path.join(d, e.name), g, derinlik + 1);
       else { const s = fs.statSync(path.join(d, e.name)); out.push({ yol: g, boyut: s.size, zaman: s.mtimeMs }); }
     }
   })(AYAR.calisma, "", 0);
-  return out;
+  return out.sort((a, b) => b.zaman - a.zaman); // en yeni dosyalar her zaman önce
+}
+function arsivSayisi() {
+  return dosyaListesi({ arsivDahil: true }).filter(d => d.yol.includes("/" + ARSIV_KLASOR + "/")).length;
+}
+function ajanDosyaSatirlari(ekli = []) {
+  const liste = dosyaListesi();
+  if (!liste.length) return "(boş)";
+  const ekSet = new Set((ekli || []).map(x => String(x || "").replace(/\\/g, "/")));
+  const sirali = ekSet.size
+    ? [...liste.filter(d => ekSet.has(d.yol)), ...liste.filter(d => !ekSet.has(d.yol))]
+    : liste;
+  return sirali.map((d, i) => {
+    const t = new Date(d.zaman).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    const etiket = ekSet.has(d.yol) ? " · MESAJLA EKLENDİ (ÖNCELİKLİ)" : (i === 0 ? " · EN YENİ" : "");
+    return `- ${d.yol} (${t}, ${Math.max(1, Math.round(d.boyut / 1024))} KB${etiket})`;
+  }).join("\n");
 }
 
 // .docx metni (bağımlılıksız zip okuyucu)
@@ -206,6 +226,70 @@ const varlik = s => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;
 const BASLIK_DESEN = /^(BÖLÜM|BOLUM|KISIM)\b|^[IVX]+\.\s|^\d+(\.\d+){0,2}\.?\s+\S|^(ÖZET|ABSTRACT|ÖNSÖZ|GİRİŞ|YÖNTEM|BULGULAR|TARTIŞMA|SONUÇ|SONUÇ VE ÖNERİLER|KAYNAKÇA|KAYNAKLAR|EKLER|İÇİNDEKİLER|KURAMSAL ÇERÇEVE|İLGİLİ ARAŞTIRMALAR)\b/;
 // Dosyayı paragraflara ayırır; her paragrafın başlık olup olmadığını işaretler
 const paragrafOnbellek = new Map(); // yol@mtime → paragraflar (büyük .docx her okumada yeniden açılmasın)
+function onbellekTemizle(goreli) {
+  let p = null;
+  try { p = guvenliYol(goreli); } catch {}
+  if (p) {
+    for (const k of [...paragrafOnbellek.keys()]) if (k.startsWith(p + "@")) paragrafOnbellek.delete(k);
+    if (typeof PDF.onbellekSil === "function") PDF.onbellekSil(AYAR.calisma, p);
+  }
+  const norm = String(goreli || "").replace(/\\/g, "/");
+  for (const k of [...bolumOnbellek.keys()]) if (k.startsWith(norm + "@")) bolumOnbellek.delete(k);
+}
+function fsSil(hedef) {
+  if (!fs.existsSync(hedef)) return;
+  const st = fs.lstatSync(hedef);
+  if (st.isDirectory()) {
+    for (const e of fs.readdirSync(hedef)) fsSil(path.join(hedef, e));
+    fs.rmdirSync(hedef);
+  } else {
+    fs.unlinkSync(hedef);
+  }
+}
+function tekDosyaSil(goreli) {
+  const norm = String(goreli || "").trim().replace(/\\/g, "/").replace(/^\/+/, "");
+  const kok = norm.split("/")[0];
+  if (!SILINEBILIR_KOKLER.has(kok)) throw new Error("Bu dosya silinemez: " + norm);
+  const p = guvenliYol(norm);
+  if (!fs.existsSync(p) || !fs.statSync(p).isFile()) throw new Error("Dosya bulunamadı: " + norm);
+  onbellekTemizle(norm);
+  fsSil(p);
+  if (oturum.aktifTez && oturum.aktifTez.yol === norm) {
+    oturum.aktifTez = null; kaydet();
+    yay("aktifTez", { yol: null });
+  }
+  return norm;
+}
+function klasorTemizle(klasor) {
+  const k = String(klasor || "").trim().replace(/[\/\\]+/g, "");
+  let silinenSayi = 0;
+  if (k === ARSIV_KLASOR) {
+    for (const kok of SILINEBILIR_KOKLER) {
+      const adir = guvenliYol(`${kok}/${ARSIV_KLASOR}`);
+      if (!fs.existsSync(adir)) continue;
+      for (const e of fs.readdirSync(adir)) {
+        onbellekTemizle(`${kok}/${ARSIV_KLASOR}/${e}`);
+        silinenSayi++;
+      }
+      fsSil(adir);
+    }
+    return silinenSayi;
+  }
+  if (!SILINEBILIR_KOKLER.has(k)) throw new Error("Temizlenemeyen klasör: " + klasor);
+  const hedefDir = guvenliYol(k);
+  if (fs.existsSync(hedefDir)) {
+    for (const d of dosyaListesi({ arsivDahil: true })) {
+      if (d.yol.startsWith(k + "/")) { onbellekTemizle(d.yol); silinenSayi++; }
+    }
+    fsSil(hedefDir);
+  }
+  fs.mkdirSync(hedefDir, { recursive: true });
+  if (oturum.aktifTez && oturum.aktifTez.yol.startsWith(k + "/")) {
+    oturum.aktifTez = null; kaydet();
+    yay("aktifTez", { yol: null });
+  }
+  return silinenSayi;
+}
 function paragraflar(goreli) {
   const p = guvenliYol(goreli);
   let anahtar = null;
@@ -552,7 +636,7 @@ function aktifTezBaglami() {
 // devam: { mesajlar, adim, kaydet(mesajlar, adim) } — yeniden başlatmada görev kaldığı adımdan sürer
 // Görev metninde adı geçen dosyaları önceden okur: ajan "dosyayı oku" için ayrı bir model çağrısı harcamasın.
 const ON_YUKLEME_SINIRI = 60000;
-function onYukleme(ajan, gorev, ekBloklar) {
+function onYukleme(ajan, gorev, ekBloklar, oncelikliYollar) {
   // açıkça verilen bloklar (ör. sentez girdileri) için sınır biraz genişler, en fazla 100K karakter
   const sinir = Math.min(100000, Math.max(ON_YUKLEME_SINIRI, (ekBloklar || []).reduce((t, b) => t + b.metin.length, 0) + 15000));
   const bloklar = [], okunan = [];
@@ -565,10 +649,16 @@ function onYukleme(ajan, gorev, ekBloklar) {
   };
   for (const b of ekBloklar || []) ekle(b.baslik, b.metin, b.anahtar);
   const metin = String(gorev || "");
-  for (const d of dosyaListesi()) {
+  const ekSet = new Set((oncelikliYollar || []).map(x => String(x || "").replace(/\\/g, "/")));
+  const tum = dosyaListesi();
+  const sirali = ekSet.size
+    ? [...tum.filter(d => ekSet.has(d.yol)), ...tum.filter(d => !ekSet.has(d.yol))]
+    : tum;
+  for (const d of sirali) {
     if (okunan.includes(d.yol)) continue;
-    if (d.yol.startsWith("notlar/") && !metin.includes(d.yol)) continue;
-    if (!metin.includes(d.yol) && !(path.basename(d.yol).length > 6 && metin.includes(path.basename(d.yol)))) continue;
+    const oncelikliMi = ekSet.has(d.yol);
+    if (!oncelikliMi && d.yol.startsWith("notlar/") && !metin.includes(d.yol)) continue;
+    if (!oncelikliMi && !metin.includes(d.yol) && !(path.basename(d.yol).length > 6 && metin.includes(path.basename(d.yol)))) continue;
     try {
       const t = dosyaMetni(d.yol);
       if (t.length > 45000) { bloklar.push(`### ${d.yol}\n(Uzun dosya; ilgili bölümleri bolum_oku ile oku. Bölümler:\n${bolumListesiMetni(d.yol)})`); continue; }
@@ -579,19 +669,20 @@ function onYukleme(ajan, gorev, ekBloklar) {
   return { metin: bloklar.length ? "\n\nÖNCEDEN OKUNAN DOSYALAR (tekrar okuma):\n" + bloklar.join("\n\n") : "", okunan };
 }
 
-async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam, ekBloklar, zorunluNot) {
+async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam, ekBloklar, zorunluNot, oncelikliYollar) {
   const liste = dosyaListesi();
-  const dosyalar = liste.map(d => d.yol).join("\n") || "(boş)";
+  const dosyalar = ajanDosyaSatirlari(oncelikliYollar);
   if (!(devam && devam.mesajlar && devam.mesajlar.length)) {
     const gm = String(gorev || "");
+    const ekSet = new Set((oncelikliYollar || []).map(x => String(x || "").replace(/\\/g, "/")));
     for (const d of liste) {
       if (!/\.pdf$/i.test(d.yol)) continue;
-      if (gm.includes(d.yol) || (path.basename(d.yol).length > 6 && gm.includes(path.basename(d.yol)))) {
+      if (ekSet.has(d.yol) || gm.includes(d.yol) || (path.basename(d.yol).length > 6 && gm.includes(path.basename(d.yol)))) {
         try { await pdfHazirlaGoreli(d.yol); } catch {}
       }
     }
   }
-  const on = devam && devam.mesajlar && devam.mesajlar.length ? { metin: "", okunan: [] } : onYukleme(ajan, gorev, ekBloklar);
+  const on = devam && devam.mesajlar && devam.mesajlar.length ? { metin: "", okunan: [] } : onYukleme(ajan, gorev, ekBloklar, oncelikliYollar);
   for (const y of on.okunan) gunluk(ajan.id, null, "📖 " + y + " okundu");
   const mesajlar = devam && devam.mesajlar && devam.mesajlar.length ? devam.mesajlar : [
     { role: "system", content: sistemi(ajan) + "\n" + ARAC_ACIKLAMA },
@@ -781,9 +872,9 @@ ${ekipListesi}
 Yalnızca şu JSON'u döndür:
 {"yanit": "Ekibe iş gerekmiyorsa yazara doğrudan yanıtın (gerekiyorsa boş bırak)",
  "gorevler": [{"ajan": "ekip id", "gorev": "o kişiye net, tek cümlelik görev; hangi dosyaya bakacağını belirt"}]}
-Selin (yontem), Murat (hakem), Elif (editor), Can (apa) her zamanki görevlerinde çalışır; Kerem (literatur) ve Can (apa) açık Zotero kütüphanesini 'zotero_oku' eylemiyle doğrudan tarayabilir. Selamlaşma, kısa soru ya da netleştirme gereken durumlarda görev verme, yazara soru sor. En fazla 4 görev ver.
+Selin (yontem), Murat (hakem), Elif (editor), Can (apa) her zamanki görevlerinde çalışır; Kerem (literatur) ve Can (apa) açık Zotero kütüphanesini 'zotero_oku' eylemiyle doğrudan tarayabilir. Dosyalar en yeniden eskiye sıralıdır; kullanıcı yeni bir dosya yüklediyse veya mesajına eklediyse (MESAJLA EKLENDİ / EN YENİ) eski dosyalar yerine daima en yeni dosyanın yolunu göreve yaz. Selamlaşma, kısa soru ya da netleştirme gereken durumlarda görev verme, yazara soru sor. En fazla 4 görev ver.
 Yazar notlarını ya da kaynaklarını paragraflara dökmekte yardım isterse (paragraf planı, sentez tablosu, notlarımı düzenle) görevi literatur'e (Kerem) ver ve göreve "SENTEZ VE PARAGRAF PLANI GÖREVİ" ile başla. Ekip kendiliğinden yazar adına paragraf ya da bölüm metni yazmaz. Tek istisna: yazar bir paragraf planı çıkardıktan sonra açıkça "planı metne dök" ya da "taslağı yaz" yazarsa sistem Kerem'e taslak görevini kendisi verir; sen "PLANI TASLAĞA DÖKME GÖREVİ" verme. Yazar metin isterse ama bu ifadeleri kullanmadıysa, önce paragraf planı çıkarmasını, sonra "planı metne dök" yazmasını söyle.` },
-    { role: "user", content: `Konuşma:\n${baglamOzeti()}\n\nÇalışma klasörü dosyaları:\n${dosyaListesi().map(d => d.yol).join("\n") || "(boş)"}${aktifTezBaglami()}` }
+    { role: "user", content: `Konuşma:\n${baglamOzeti()}\n\nÇalışma klasörü dosyaları (en yeniden eskiye):\n${ajanDosyaSatirlari(secenek.dosyalar)}${aktifTezBaglami()}` }
   ], { tur: "plan" })) || { yanit: "Mesajınızı tam anlayamadım, biraz daha açar mısınız?", gorevler: [] };
 
   const gorevler = (plan.gorevler || []).filter(g => EKIP.some(a => a.id === g.ajan) && !/TASLA[ĞG]A D[ÖO]KME/i.test(String(g.gorev || ""))).slice(0, 4);
@@ -804,7 +895,7 @@ Yazar notlarını ya da kaynaklarını paragraflara dökmekte yardım isterse (p
   const sonuclar = await Promise.all(gorevler.map(async g => {
     const ajan = EKIP.find(a => a.id === g.ajan);
     try {
-      const rapor = await ajanCalistir(ajan, g.gorev, baglam);
+      const rapor = await ajanCalistir(ajan, g.gorev, baglam, undefined, undefined, undefined, undefined, secenek.dosyalar);
       durum(ajan.id, "konusuyor", "Raporu Defne'ye iletiyorum", "toplanti");
       gunluk(ajan.id, "koordinator", rapor);
       return { ajan, rapor };
@@ -1519,7 +1610,7 @@ const sunucu = http.createServer(async (req, res) => {
     if (u.pathname === "/api/durum") return json(res, 200, {
       ajanlar: AJANLAR.map(a => { const ga = anaBeyinAjanGorunum(a); return { id: ga.id, ad: ga.ad, unvan: ga.unvan, renk: ga.renk, sac: ga.sac, ten: ga.ten, model: ga.model, ...durumlar[a.id] }; }),
       gecmis: oturum.gecmis, gunluk: oturum.gunluk.slice(-120), kullanim: oturum.kullanim,
-      dosyalar: dosyaListesi(), mesgul, mock: AYAR.mock, surum: surumBilgi, guncelleme: guncelDurum, kurulum: kurulumDurumu(), aktifTez: oturum.aktifTez ? oturum.aktifTez.yol : null, anahtarVar: !!AYAR.apiKey, klasor: AYAR.calisma
+      dosyalar: dosyaListesi(), arsivSayisi: arsivSayisi(), mesgul, mock: AYAR.mock, surum: surumBilgi, guncelleme: guncelDurum, kurulum: kurulumDurumu(), aktifTez: oturum.aktifTez ? oturum.aktifTez.yol : null, anahtarVar: !!AYAR.apiKey, klasor: AYAR.calisma
     });
     if (u.pathname === "/api/indir") {
       try {
@@ -1704,8 +1795,37 @@ const sunucu = http.createServer(async (req, res) => {
       try { notYaz(yol, `${ab.ad} (Ana Beyin)`, String(v.icerik || "")); gunluk("claude", null, "📝 " + yol + " kaydedildi"); claudeDurum("yaziyor", "Not yazıyorum"); return json(res, 200, { ok: true, yol }); }
       catch (e) { return json(res, 400, { hata: e.message }); }
     }
+    if ((u.pathname === "/api/dosya/sil" && req.method === "POST") || (u.pathname === "/api/dosya" && req.method === "DELETE")) {
+      if (mesgul || [...gorevler.values()].some(g => g.durum === "calisiyor")) {
+        return json(res, 409, { hata: "Ekip şu an çalışıyor; işlem bitince dosya silebilirsiniz." });
+      }
+      try {
+        const g = req.method === "DELETE" ? { yol: u.searchParams.get("yol") } : JSON.parse((await govdeOku(req, 5e5)).toString("utf8") || "{}");
+        const hedefler = Array.isArray(g.yollar) ? g.yollar : (g.yol ? [g.yol] : []);
+        if (!hedefler.length) return json(res, 400, { hata: "Silinecek dosya seçilmedi." });
+        const silinenler = [];
+        for (const h of hedefler) silinenler.push(tekDosyaSil(h));
+        const liste = dosyaListesi(), arsiv = arsivSayisi();
+        yay("dosyalar", liste); yay("arsiv", { sayi: arsiv });
+        gunluk("yazar", null, `🗑️ Silindi: ${silinenler.join(", ")}`);
+        return json(res, 200, { ok: true, silinenler, dosyalar: liste, arsivSayisi: arsiv });
+      } catch (e) { return json(res, 400, { hata: e.message }); }
+    }
+    if (u.pathname === "/api/klasor/temizle" && req.method === "POST") {
+      if (mesgul || [...gorevler.values()].some(g => g.durum === "calisiyor")) {
+        return json(res, 409, { hata: "Ekip şu an çalışıyor; işlem bitince klasör temizleyebilirsiniz." });
+      }
+      try {
+        const g = JSON.parse((await govdeOku(req, 5e4)).toString("utf8") || "{}");
+        const sayi = klasorTemizle(g.klasor);
+        const liste = dosyaListesi(), arsiv = arsivSayisi();
+        yay("dosyalar", liste); yay("arsiv", { sayi: arsiv });
+        gunluk("yazar", null, g.klasor === ARSIV_KLASOR ? `🧹 ${sayi} eski yedek sürüm silindi` : `🧹 ${g.klasor}/ klasörü temizlendi (${sayi} dosya silindi)`);
+        return json(res, 200, { ok: true, silinenSayi: sayi, dosyalar: liste, arsivSayisi: arsiv });
+      } catch (e) { return json(res, 400, { hata: e.message }); }
+    }
     if (u.pathname === "/api/dosya") {
-      const yol = u.searchParams.get("yol");
+      const yol = yolBul(u.searchParams.get("yol"));
       if (u.searchParams.get("kim") === "claude") claudeDurum("okuyor", "Okuyorum: " + path.basename(yol || ""), String(yol).startsWith("kaynaklar") ? "kutuphane" : "masa");
       try {
         if (/\.pdf$/i.test(yol || "")) await pdfHazirlaGoreli(yol);
@@ -1718,9 +1838,11 @@ const sunucu = http.createServer(async (req, res) => {
       const goreli = hedef + "/" + ad;
       const veri = await govdeOku(req, 100e6), hedefYol = guvenliYol(goreli);
       if (fs.existsSync(hedefYol)) { // eski sürümü yedekle
+        onbellekTemizle(goreli);
         const dmg = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
         const ext = path.extname(ad), yedek = guvenliYol(`${hedef}/eski-surumler/${path.basename(ad, ext)}_${dmg}${ext}`);
         fs.mkdirSync(path.dirname(yedek), { recursive: true }); fs.renameSync(hedefYol, yedek);
+        yay("arsiv", { sayi: arsivSayisi() });
         gunluk("yazar", null, `🗂️ ${ad} güncellendi, eski sürüm yedeklendi`);
       }
       fs.writeFileSync(hedefYol, veri);

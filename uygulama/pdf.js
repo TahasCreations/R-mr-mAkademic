@@ -914,6 +914,22 @@ function onbellektenOku(calismaDir, pdfPath) {
 function onbellegeYaz(calismaDir, pdfPath, veri) {
   try { fs.writeFileSync(onbellekYolu(calismaDir, pdfPath), JSON.stringify(veri)); } catch {}
 }
+function silYol(p) {
+  try {
+    if (!fs.existsSync(p)) return;
+    if (fs.lstatSync(p).isDirectory()) {
+      for (const e of fs.readdirSync(p)) silYol(path.join(p, e));
+      fs.rmdirSync(p);
+    } else fs.unlinkSync(p);
+  } catch {}
+}
+function onbellekSil(calismaDir, pdfPath) {
+  try {
+    if (!calismaDir || !pdfPath || !fs.existsSync(pdfPath)) return;
+    const p = onbellekYolu(calismaDir, pdfPath);
+    if (fs.existsSync(p)) silYol(p);
+  } catch {}
+}
 
 function metinBirlestir(sayfalar) {
   return sayfalar.filter(s => (s.metin || "").trim()).map(s => `[Sayfa ${s.no}]\n${temizMetin(s.metin).trim()}`).join("\n\n");
@@ -1006,7 +1022,7 @@ async function pdfHazirla(pdfPath, calismaDir, opts = {}) {
           }
         }
       } catch (e) { if (!hataDetay) hataDetay = e.message; }
-      finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+      finally { silYol(tmp); }
     }
 
     // 2c) EVREN görsel model ile tarama (hata durumunda tüm süreci çökertmez; anlaşılır mesaj döndürür)
@@ -1034,7 +1050,7 @@ async function pdfHazirla(pdfPath, calismaDir, opts = {}) {
             ocrOk = true;
           }
         }
-      } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+      } finally { silYol(tmp); }
     }
     if (!ocrOk && motor === "evren") {
       throw new Error("Görsel YZ ile PDF taraması başarısız" + (hataDetay ? ": " + hataDetay : "."));
@@ -1057,4 +1073,4 @@ async function pdfHazirla(pdfPath, calismaDir, opts = {}) {
   return cikti;
 }
 
-module.exports = { pdfMetinCikar, pdfMetniSenkron, pdfHazirla, taranmisTespit };
+module.exports = { pdfMetinCikar, pdfMetniSenkron, pdfHazirla, taranmisTespit, onbellekSil };
