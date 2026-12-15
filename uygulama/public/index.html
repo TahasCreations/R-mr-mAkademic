@@ -45,7 +45,7 @@
   .gorev{position:absolute;transform:translate(-50%,-100%);background:#141a27ee;color:#ffe9a6;font:11px/1.25 var(--ui);padding:2px 7px;border-radius:3px;border-left:3px solid var(--r,#fff);max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
   .balon{position:absolute;transform:translate(-50%,-100%);background:#fffdf5;color:#1b1b1b;font:12px/1.25 var(--piksel);padding:4px 7px;border:2px solid #1b1b1b;border-radius:4px;max-width:170px;white-space:normal;text-align:center;pointer-events:none;box-shadow:2px 2px 0 #0006}
   .balon:after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:#1b1b1b;border-bottom:0}
-  #kartlar{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  #kartlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px}
   .kart{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--r);border-radius:6px;padding:8px 10px;min-width:0}
   .kart b{display:block;font-size:13px}
   .kart small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -250,8 +250,8 @@
     <div class="alt">
       <span id="calisiyor"></span>
       <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <input type="file" id="sohbetDosyaSec" multiple accept=".docx,.pdf,.txt,.md,.bib,.ris" style="display:none">
-        <button class="btn ikincil" id="dosyaEkleBtn" type="button" title="Sohbete dosya ekleyin (.docx, .pdf, .txt, .md)">📎 Dosya</button>
+        <input type="file" id="sohbetDosyaSec" multiple accept=".docx,.pdf,.txt,.md,.bib,.ris,.json,.csv" style="display:none">
+        <button class="btn ikincil" id="dosyaEkleBtn" type="button" title="Sohbete birden çok dosya veya PDF ekleyin (.docx, .pdf, .txt, .md, .bib, .ris)">📎 Dosya</button>
         <label class="word-sec" title="Ekip çalışmayı tamamladığında word/ klasörüne otomatik Word (.docx) belgesi oluşturur"><input type="checkbox" id="wordCikti" checked> Word (.docx)</label>
         <button class="btn ikincil" id="sifirla" title="Sohbet geçmişini temizler (dosyalar kalır)">Yeni oturum</button>
         <button class="btn" id="gonder">Gönder</button>
@@ -312,11 +312,22 @@
     <div class="sonuc" id="kProfilSonuc"></div>
   </div>
   <div class="kk">
-    <h3>4. Node.js <span class="etk ok" id="kNode"></span></h3>
+    <h3>4. Ekip ve EVREN modelleri <span class="etk istege">İsteğe bağlı</span></h3>
+    <p>Her uzman en uygun EVREN modelini otomatik kullanır (<b>Kerem</b> ~1M token bağlamlı <code>deepseek-v4.1-flash</code>, <b>Bora</b> ve <b>Murat</b> amiral gemisi akıl yürütmeli <code>glm-5.3</code>, <b>Deniz</b> ağır görsel/tablo analizli <code>qwen3-vl-30b</code>). İsterseniz buradan ajanların modelini değiştirebilir veya EVREN hesabınızdaki canlı modelleri çekebilirsiniz.</p>
+    <div id="kModellerIzgara" class="izgara" style="margin-top:8px"></div>
+    <div class="satir" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="kModellerKaydet" type="button">Modelleri kaydet</button>
+      <button class="btn ikincil" id="kModellerSifirla" type="button">Varsayılanlara döndür</button>
+      <button class="btn ikincil" id="kModellerCanli" type="button">EVREN'den canlı modelleri çek</button>
+    </div>
+    <div class="sonuc" id="kModellerSonuc"></div>
+  </div>
+  <div class="kk">
+    <h3>5. Node.js <span class="etk ok" id="kNode"></span></h3>
     <p>Tez Ofisi'nin çalışması için gerekli; bu pencere açıldıysa kurulu demektir.</p>
   </div>
   <div class="kk">
-    <h3>5. Sürüm ve güncelleme <span class="etk" id="kSurumDurum"></span></h3>
+    <h3>6. Sürüm ve güncelleme <span class="etk" id="kSurumDurum"></span></h3>
     <p id="kSurum">—</p>
     <div class="satir"><button class="btn ikincil" id="kGuncelKontrol">Şimdi denetle</button></div>
     <div class="sonuc" id="kGuncelSonuc"></div>
@@ -343,17 +354,19 @@ let olcek = 2;
 
 // ---------- Yerleşim ----------
 const MASALAR = {
-  claude: { x: 30, y: 108 },
+  claude: { x: 24, y: 92 },
+  gorsel: { x: 36, y: 144 },
   koordinator: { x: 300, y: 76 },
-  literatur: { x: 14, y: 186 }, yontem: { x: 88, y: 186 }, hakem: { x: 162, y: 186 },
-  editor: { x: 236, y: 186 }, apa: { x: 310, y: 186 }
+  sentez: { x: 296, y: 138 },
+  literatur: { x: 14, y: 190 }, yontem: { x: 88, y: 190 }, hakem: { x: 162, y: 190 },
+  editor: { x: 236, y: 190 }, apa: { x: 310, y: 190 }
 };
 const MASA_G = 44, MASA_Y = 16;
 const MASA_ICI = id => ({ x: MASALAR[id].x + 30, y: MASALAR[id].y + 6 });      // oturma
 const MASA_ONU = id => ({ x: MASALAR[id].x + 30, y: MASALAR[id].y - 12 });     // yaklaşma
 const MASA_TOP = { x: 150, y: 104, w: 84, h: 22 };
 const TOPLANTI = [[160, 100], [184, 100], [208, 100], [226, 100], [162, 142], [186, 142], [210, 142], [140, 124], [246, 124]];
-const KUTUPHANE = [[22, 56], [40, 56], [58, 56], [76, 56], [94, 56]];
+const KUTUPHANE = [[16, 56], [32, 56], [48, 56], [64, 56], [80, 56], [96, 56], [32, 68], [64, 68]];
 const KAHVE = [[196, 56], [214, 56]];
 const KAPI = { x: 362, y: 54 };
 const ENGELLER = [
@@ -574,7 +587,7 @@ addEventListener("resize", () => { boyutla(); for (const k in etiketler) etiketl
 
 const DURUM_AD = { bos: "boşta", dusunuyor: "düşünüyor", okuyor: "okuyor", yaziyor: "yazıyor", toplanti: "toplantıda", konusuyor: "rapor veriyor" };
 function kartlariCiz() {
-  document.getElementById("kartlar").innerHTML = AJ.map(a => `<div class="kart${a.durum && a.durum !== "bos" ? " calisiyor" : ""}" id="k-${a.id}" style="--r:${a.renk}" title="${esc(a.unvan)}, model: ${esc(a.model)}"><b>${esc(a.ad)}</b><small>${esc(a.unvan)}</small><small class="d" id="kd-${a.id}">${DURUM_AD[a.durum] || a.durum}</small><small class="g" id="kg-${a.id}">${esc(a.is || "")}</small></div>`).join("");
+  document.getElementById("kartlar").innerHTML = AJ.map(a => `<div class="kart${a.durum && a.durum !== "bos" ? " calisiyor" : ""}" id="k-${a.id}" style="--r:${a.renk}" title="${esc(a.unvan)}, model: ${esc(a.model)}"><b>${esc(a.ad)}</b><small>${esc(a.unvan)}</small><small style="font-size:10px;opacity:.75">${esc(a.model || "")}</small><small class="d" id="kd-${a.id}">${DURUM_AD[a.durum] || a.durum}</small><small class="g" id="kg-${a.id}">${esc(a.is || "")}</small></div>`).join("");
 }
 
 // ---------- Panel ----------
@@ -778,10 +791,15 @@ const birak = document.getElementById("birak");
 ["dragleave", "drop"].forEach(ev => birak.addEventListener(ev, () => birak.classList.remove("ustunde")));
 birak.addEventListener("drop", async e => {
   e.preventDefault(); const k = document.querySelector("input[name=hk]:checked").value;
-  for (const f of e.dataTransfer.files) {
+  const dosyalar = [...e.dataTransfer.files];
+  const cal = document.getElementById("calisiyor");
+  for (let i = 0; i < dosyalar.length; i++) {
+    const f = dosyalar[i];
+    if (cal) cal.textContent = `📤 Yükleniyor (${i + 1}/${dosyalar.length}): ${f.name}`;
     const r = await fetch(`/api/yukle?klasor=${k}&ad=${encodeURIComponent(f.name)}`, { method: "POST", body: f }).then(x => x.json()).catch(() => ({ hata: "Yükleme başarısız." }));
     if (r.hata) alert(f.name + ": " + r.hata);
   }
+  if (cal && !cal.dataset.mesgul) cal.textContent = "";
 });
 document.querySelectorAll("#sekmeler button").forEach(b => b.onclick = () => {
   document.querySelectorAll("#sekmeler button,.sayfa").forEach(x => x.classList.remove("aktif"));
@@ -803,12 +821,17 @@ document.getElementById("ekDosyalar").addEventListener("click", e => {
   ekDosyaCiz();
 });
 async function sohbetDosyaYukle(dosyaListesi) {
-  for (const f of dosyaListesi) {
+  const dosyalar = [...dosyaListesi];
+  const cal = document.getElementById("calisiyor");
+  for (let i = 0; i < dosyalar.length; i++) {
+    const f = dosyalar[i];
     const k = "taslak";
+    if (cal) cal.textContent = `📤 Dosya ekleniyor (${i + 1}/${dosyalar.length}): ${f.name}`;
     const r = await fetch(`/api/yukle?klasor=${k}&ad=${encodeURIComponent(f.name)}`, { method: "POST", body: f }).then(x => x.json()).catch(() => ({ hata: "Yükleme başarısız." }));
     if (r && r.hata) { alert(f.name + ": " + r.hata); continue; }
-    if (r && r.yol && !ekDosyalar.includes(r.yol)) ekDosyalar.push(r.yol);
+    if (r && r.yol && !ekDosyalar.includes(r.yol)) { ekDosyalar.push(r.yol); ekDosyaCiz(); }
   }
+  if (cal && !cal.dataset.mesgul) cal.textContent = "";
   ekDosyaCiz();
   girdi.focus();
 }
@@ -822,7 +845,9 @@ yaziKutu.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer.
 async function mesajGonder() {
   const metin = girdi.value.trim();
   const dosyalar = [...ekDosyalar];
-  const gonderMetin = metin || (dosyalar.length ? "Bu dosyayı inceleyip değerlendirin ve Word (.docx) çıktısı hazırlayın." : "");
+  const gonderMetin = metin || (dosyalar.length > 1
+    ? `Bu ${dosyalar.length} dosyanın tamamını eksiksiz okuyup inceleyin ve Word (.docx) çıktısı hazırlayın.`
+    : (dosyalar.length ? "Bu dosyayı inceleyip değerlendirin ve Word (.docx) çıktısı hazırlayın." : ""));
   if (!gonderMetin) return;
   girdi.value = "";
   ekDosyalar.length = 0; ekDosyaCiz();
@@ -846,7 +871,7 @@ document.getElementById("sifirla").onclick = async () => { if (confirm("Sohbet g
 function aktifYaz(y) { const a = document.getElementById("aktif"); if (!y) { a.style.display = "none"; a.textContent = ""; return; } a.style.display = ""; a.textContent = "📘 " + y.split("/").pop(); a.title = "Ekip bu tezi bağlam olarak kullanıyor"; }
 const sayi = n => n >= 1e6 ? (n / 1e6).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " milyon" : n >= 1000 ? (n / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " bin" : String(n);
 function kullanimYaz(k) { const e = document.getElementById("token"); e.textContent = `${sayi(k.girdi + k.cikti)} token`; e.title = `Bu oturumda ${k.istek} istek, ${sayi(k.girdi + k.cikti)} token` + (k.kalan ? `; günlük kotadan kalan: ${sayi(Number(k.kalan))}` : ""); }
-function mesgulYaz(m) { document.getElementById("calisiyor").textContent = m ? "● Ekip çalışıyor… (yeni mesajlar sıraya alınır)" : ""; }
+function mesgulYaz(m) { const e = document.getElementById("calisiyor"); e.dataset.mesgul = m ? "1" : ""; e.textContent = m ? "● Ekip çalışıyor… (yeni mesajlar sıraya alınır)" : ""; }
 setInterval(() => { const e = document.getElementById("saat"); if (e) e.textContent = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }); }, 1000);
 
 // ---------- Kurulum ----------
@@ -906,6 +931,7 @@ function kurulumYaz(d) {
     }
   }
   profilYaz(d.profil);
+  modellerYaz(d.modeller);
   document.getElementById("kNode").textContent = "✓ " + d.node;
   const sv = d.surum || {}, gd = d.guncelleme || {}, ks = document.getElementById("kSurumDurum");
   document.getElementById("kSurum").textContent = "Yüklü sürüm: " + (sv.kisa ? sv.kisa + (sv.tarih ? " · " + sv.tarih : "") + (sv.mesaj ? " · " + sv.mesaj : "") : "bilinmiyor (ilk güncellemeden sonra görünür)") + " · Güncelleme yolu: " + (gd.mod === "git" ? "GitHub Desktop (git)" : "GitHub'dan ZIP") + ". Yeni sürümler uygulama açılırken kendiliğinden yüklenir.";
@@ -1044,6 +1070,49 @@ document.getElementById("kProfilKaydet").onclick = async () => {
   const r = await fetch("/api/kurulum/profil", { method: "POST", headers: { "Content-Type": "application/json", "X-Tez-Ofisi": "1" }, body: JSON.stringify(govde) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
   sonuc.style.color = r.hata ? "var(--hata)" : "var(--ok)"; sonuc.textContent = r.hata ? "✗ " + r.hata : "✓ Profil kaydedildi. Ekip bundan sonraki işlerde buna göre çalışır.";
   kurulumYaz(await (await fetch("/api/kurulum")).json());
+};
+let sonModelImza = "";
+function modellerYaz(m) {
+  if (!m || !Array.isArray(m.katalog)) return;
+  const izgara = document.getElementById("kModellerIzgara");
+  if (!izgara || izgara.contains(document.activeElement)) return;
+  const imza = JSON.stringify(m.katalog.map(x => x.id)) + "|" + JSON.stringify(m.atanmis || {}) + "|" + AJ.map(a => a.id).join(",");
+  if (imza === sonModelImza) return;
+  sonModelImza = imza;
+  const liste = AJ.filter(a => a.id !== "claude" && MASALAR[a.id]);
+  const gosterilenAjanlar = liste.length ? liste : Object.keys(m.atanmis || {}).map(id => ({ id, ad: id, unvan: "" }));
+  izgara.innerHTML = gosterilenAjanlar.map(a => {
+    const secili = (m.atanmis && m.atanmis[a.id]) || a.model || "auto";
+    const opts = m.katalog.map(km => `<option value="${esc(km.id)}"${km.id === secili ? " selected" : ""}>${esc(km.id)}${km.etiket ? " — " + esc(km.etiket) : ""}</option>`).join("");
+    const extra = m.katalog.some(km => km.id === secili) ? "" : `<option value="${esc(secili)}" selected>${esc(secili)}</option>`;
+    return `<label class="alan">${esc(a.ad)}${a.unvan ? " (" + esc(a.unvan) + ")" : ""}<select data-ajan-model="${esc(a.id)}">${opts}${extra}</select></label>`;
+  }).join("");
+}
+document.getElementById("kModellerKaydet").onclick = async () => {
+  const sonuc = document.getElementById("kModellerSonuc");
+  const ajanModelleri = {};
+  document.querySelectorAll("#kModellerIzgara select[data-ajan-model]").forEach(s => { ajanModelleri[s.dataset.ajanModel] = s.value; });
+  sonuc.style.color = "var(--muted)"; sonuc.textContent = "Model ayarları kaydediliyor…";
+  const r = await fetch("/api/kurulum/modeller", { method: "POST", headers: { "Content-Type": "application/json", "X-Tez-Ofisi": "1" }, body: JSON.stringify({ ajanModelleri }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  sonuc.style.color = r.hata ? "var(--hata)" : "var(--ok)";
+  sonuc.textContent = r.hata ? "✗ " + r.hata : "✓ Ajan modelleri kaydedildi ve anında etkinleştirildi.";
+  if (!r.hata) { sonModelImza = ""; kurulumYaz(await (await fetch("/api/kurulum")).json()); }
+};
+document.getElementById("kModellerSifirla").onclick = async () => {
+  const sonuc = document.getElementById("kModellerSonuc");
+  sonuc.style.color = "var(--muted)"; sonuc.textContent = "Varsayılan modellere döndürülüyor…";
+  const r = await fetch("/api/kurulum/modeller", { method: "POST", headers: { "Content-Type": "application/json", "X-Tez-Ofisi": "1" }, body: JSON.stringify({ varsayilanaDon: true }) }).then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  sonuc.style.color = r.hata ? "var(--hata)" : "var(--ok)";
+  sonuc.textContent = r.hata ? "✗ " + r.hata : "✓ Tüm ajanlar önerilen EVREN varsayılanlarına döndürüldü.";
+  if (!r.hata) { sonModelImza = ""; kurulumYaz(await (await fetch("/api/kurulum")).json()); }
+};
+document.getElementById("kModellerCanli").onclick = async () => {
+  const sonuc = document.getElementById("kModellerSonuc");
+  sonuc.style.color = "var(--muted)"; sonuc.textContent = "EVREN hesabınızdaki modeller kontrol ediliyor…";
+  const r = await fetch("/api/evren/modeller").then(x => x.json()).catch(() => ({ hata: "Sunucuya ulaşılamadı." }));
+  sonuc.style.color = r.hata ? "var(--hata)" : "var(--ok)";
+  sonuc.textContent = r.hata ? "✗ " + r.hata : (r.canli ? `✓ EVREN'den ${r.sayisi} canlı model listelendi.` : "✓ Yerleşik EVREN model listesi yüklendi.");
+  if (!r.hata) { sonModelImza = ""; kurulumYaz(await (await fetch("/api/kurulum")).json()); }
 };
 document.getElementById("profilRozet").onclick = () => kurulumAc();
 document.getElementById("profilRozet").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); kurulumAc(); } };
@@ -1278,6 +1347,7 @@ document.getElementById("kapatBtn").onclick = async () => {
   es.addEventListener("kullanim", e => kullanimYaz(JSON.parse(e.data)));
   es.addEventListener("mesgul", e => mesgulYaz(JSON.parse(e.data)));
   es.addEventListener("ilerleme", e => { const v = JSON.parse(e.data), c = document.getElementById("cubuk"); c.style.display = v.yuzde >= 100 ? "none" : "block"; c.firstChild.style.width = v.yuzde + "%"; if (v.asama) document.getElementById("calisiyor").textContent = "● " + v.asama; });
+  es.addEventListener("ajanlar", e => { const l = JSON.parse(e.data); l.forEach(g => { const a = ajanHarita[g.id]; if (a) Object.assign(a, g); }); kartlariCiz(); });
   es.addEventListener("kurulum", e => kurulumYaz(JSON.parse(e.data)));
   es.addEventListener("guncelleme", e => guncelYaz(JSON.parse(e.data)));
   es.addEventListener("aktifTez", e => aktifYaz(JSON.parse(e.data).yol));

@@ -2,7 +2,7 @@
 
 ## Bu Uygulama Ne İşe Yarar?
 
-**Tez Ofisi**; tez, tıpta uzmanlık tezi, olgu sunumu, makale, bitirme projesi, TÜBİTAK proje önerisi ya da doçentlik/profesörlük dosyası hazırlayan herkes için **kendi bilgisayarınızda çalışan 6 kişilik yapay zekâ destekli akademik çalışma ekibidir.**
+**Tez Ofisi**; tez, tıpta uzmanlık tezi, olgu sunumu, makale, bitirme projesi, TÜBİTAK proje önerisi ya da doçentlik/profesörlük dosyası hazırlayan herkes için **kendi bilgisayarınızda çalışan 9 karakterli (Defne + 7 EVREN uzmanı + isteğe bağlı Ana Beyin) yapay zekâ destekli akademik çalışma ekibidir.**
 
 ![Tez Ofisi çalışırken](uygulama/gorseller/ofis.gif)
 
@@ -21,11 +21,13 @@
 > **Değişmez İlke:** Tez Ofisi kendi kafasından uydurma tez yazıp önünüze koymaz ve metninizi sizin sesinizden koparan sözde "insansılaştırma" hileleri yapmaz. Metni siz yazarsınız; ekip araştırmayı, incelemeyi, dil ve atıf denetimini yapar. Yalnızca siz notlarınızdan **paragraf planı** çıkarıp açıkça **"planı metne dök"** derseniz, Kerem o plandaki maddelere ve kaynaklara dayanarak düzenleyebileceğiniz işaretli (`[YAZAR: …]`) bir ilk taslak hazırlar.
 
 ### Son Güncellemelerde Neler Eklendi?
+- 📚 **Sayı Sınırı Olmadan Çoklu PDF/Dosya Okuma & EVREN 5 Model Entegrasyonu:** Artık 3 PDF ya da kısa adım sınırı yok! Kerem (`deepseek-v4.1-flash`, ~1M token bağlam) düzinelerce PDF'i aynı anda birebir tam metin okur; ekibin diğer uzmanları (`Bora` · `glm-5.3` amiral gemisi derin sentez, `Deniz` · `qwen3-vl-30b` ağır görsel/tablo/OCR, `Selin`, `Murat`, `Elif`, `Can`) gönderilen bütün dosyaları eksiksiz görür. **Kurulum → Ekip ve EVREN modelleri** bölümünden ajanların modelini değiştirebilir veya EVREN'den canlı modelleri çekebilirsiniz.
+- 🗑️ **Dosya, Klasör ve Eski Sürüm Temizliği:** İstenmeyen dosyaları satırdaki veya önizlemedeki **Sil** düğmesiyle tek tıkla silebilir, klasörleri **Temizle** ile boşaltabilir ve `eski-surumler/` arşivini (`Yedekleri sil`) temizleyebilirsiniz. Ajanlar daima en güncel aktif dosyalara odaklanır; silinen ya da eski sürüm dosyaları okumaz.
 - 📚 **Zotero Uyumluluğu (Canlı + Dosya Modu):** Açık Zotero uygulamanıza tek tıkla yayın gönderme (`📤 Zotero'ya gönder`), Zotero 7 koleksiyonlarından doğrudan içe aktarma, `.ris` / `.bib` indirme ve Zotero dışa aktarımlarını (`.ris`, `.bib`, `CSL JSON`) otomatik biçimli okumaya/Word'e dönüştürme.
 - 🩺 **Tıp, Cerrahi, Diş Hekimliği ve Sağlık Profilleri:** *Tıpta uzmanlık öğrencisi (asistan)* ve *Uzman hekim / Cerrah* rolleri; *Tıpta uzmanlık tezi* ve *Olgu sunumu / klinik araştırma makalesi* belge türleri; hızlı uzmanlık/branş seçici; `AMA` ve `Vancouver` künye biçimlendirme; tıp seçilince otomatik `PubMed` taraması ve **KVKK hasta verisi anonimleştirme** hatırlatması.
 - 📥 **Tek Tıkla Word (`.docx`) Çıktısı & `Enter` ile Gönderme:** Sohbet kutusuna dosya sürükle-bırak (`📎 Dosya`) ve `Enter` ile hızlı gönderme (`Shift + Enter` alt satır); harici npm paketi gerektirmeden doğrudan `.docx` üretip indirme.
 - ✍️ **Türkçe + İngilizce Üslup ve Klişe Denetimi (`Elif`):** Otomatik cümle uzunluğu (`>25` kelime) ve tekrar/kalıp sayımı, 5 boyuttan 50 puanlık değerlendirme ve Word uyumlu düzeltme tablosu.
-- 🤖 **Google Antigravity & Gemini CLI Desteği + PDF OCR:** Claude dışında ücretsiz Google hesabıyla Ana Beyin bağlantısı, taranmış PDF'ler için Windows Türkçe OCR ve EVREN Görsel YZ sayfa okuma.
+- 🤖 **Google Antigravity & Gemini CLI Desteği + Ağır Görsel PDF OCR (`qwen3-vl-30b`):** Claude dışında ücretsiz Google hesabıyla Ana Beyin bağlantısı, taranmış PDF'ler için Windows Türkçe OCR ve `qwen3-vl-30b` öncelikli EVREN Görsel YZ sayfa okuma.
 
 ---
 
@@ -78,7 +80,7 @@ Uygulama ilk açıldığında **Kurulum** penceresi gelir (sonradan sağ üsttek
 ![Kurulum ekranı](uygulama/gorseller/kurulum.png)
 
 #### Adım 1 — EVREN API Anahtarı *(Zorunlu)*
-Ekibin (Defne, Kerem, Selin, Murat, Elif, Can) çalışabilmesi için yerli yapay zekâ platformu **EVREN** anahtarına ihtiyaç vardır:
+Ekibin (Defne, Kerem, Bora, Selin, Murat, Elif, Can, Deniz) çalışabilmesi için yerli yapay zekâ platformu **EVREN** anahtarına ihtiyaç vardır:
 1. [evren.ssyz.org.tr](https://evren.ssyz.org.tr/llm-inference) adresine girin ve **e-Devlet ile giriş** yapın.
 2. **LLM Çıkarımı** sayfasından **API Anahtarı Oluştur** düğmesine basın.
 3. Çıkan anahtarı (`evren_llm_...` ile başlar) kopyalayıp kurulum ekranındaki kutuya yapıştırın ve **Kaydet ve test et** deyin.
@@ -103,15 +105,19 @@ Uygulamayı kendi başına da kullanabilirsiniz; ama isterseniz dışarıdaki bi
 
 ![Tez Ofisi nasıl çalışır](uygulama/gorseller/nasil-calisir.png)
 
-| Kişi | Görevi (Günlük Dille) |
-|---|---|
-| **Defne** *(Koordinatör)* | Sizinle sohbet eden ekip lideri. Mesajınızı anlar, işi ekibe dağıtır ve sonuçları toparlayıp size geri döner. |
-| **Kerem** *(Literatür)* | Yüklediğiniz makaleleri ve PDF'leri özetler, internetten gerçek yayın arar, notlarınızdan sentez tablosu ve paragraf planı çıkarır. |
-| **Selin** *(Yöntem)* | Araştırma deseni, örneklem/güç analizi, klinik/cerrahi veya deney düzeneği, kılavuzlar (`CONSORT`, `CARE`, `STROBE`, `STARD` vb.) ve geçerlik-güvenirlik konusunda seçenekler sunar. |
-| **Murat** *(Hakem)* | Çalışmanızı tez jürisi, uzmanlık tez jürisi, tıp/alan dergisi hakemi ya da doçentlik/proje paneli gözüyle eleştirir; gelebilecek soruları çıkarır. |
-| **Elif** *(Dil & Üslup)* | Türkçe ve İngilizce metinlerde anlatım bozukluklarını, 25 kelimeyi aşan cümleleri, şişirme/dolgu kalıpları ve tekrarları bulur; 50 üzerinden üslup puanı ve Word düzeltme tablosu verir. |
-| **Can** *(Atıf Denetçi)* | Metin içi atıflarla kaynakçayı karşılaştırır; eksik/fazla kaynakları, DOI'leri ve seçtiğiniz stile (`APA 7`, `Vancouver`, `AMA`, `IEEE` vb.) uymayan yerleri gösterir. |
-| **Ana Beyin** *(İsteğe bağlı)* | Bağladığınız Claude, Antigravity veya Gemini CLI ekibi yönetip dışarıdan görev verebilir. |
+| Kişi | Varsayılan EVREN Modeli | Görevi (Günlük Dille) |
+|---|---|---|
+| **Defne** *(Koordinatör)* | `deepseek-v4.1-flash` *(~1M bağlam)* | Sizinle sohbet eden ekip lideri. Mesajınızı anlar, işi ekibe dağıtır ve sonuçları toparlayıp size geri döner. |
+| **Kerem** *(Literatür)* | `deepseek-v4.1-flash` *(~1M bağlam)* | Sayı sınırı olmadan bütün PDF ve kaynaklarınızı baştan sona okur, internetten gerçek yayın arar, sentez tablosu ve paragraf planı çıkarır. |
+| **Bora** *(Derin Sentez)* | `glm-5.3` *(Amiral gemisi)* | Karmaşık akıl yürütmeyle çoklu kaynaklar arasındaki çelişkileri, kuramsal boşlukları ve argüman zincirini derinlemesine analiz eder; Kerem'in yükünü paylaşır. |
+| **Selin** *(Yöntem)* | `qwen3.8-flash-next` | Araştırma deseni, örneklem/güç analizi, klinik/cerrahi veya deney düzeneği, kılavuzlar (`CONSORT`, `CARE`, `STROBE`, `STARD` vb.) ve geçerlik-güvenirlik konusunda seçenekler sunar. |
+| **Murat** *(Hakem)* | `glm-5.3` *(Amiral gemisi)* | Çalışmanızı tez jürisi, uzmanlık tez jürisi, tıp/alan dergisi hakemi ya da doçentlik/proje paneli gözüyle eleştirir; gelebilecek soruları çıkarır. |
+| **Elif** *(Dil & Üslup)* | `qwen3.8-flash-next` | Türkçe ve İngilizce metinlerde anlatım bozukluklarını, 25 kelimeyi aşan cümleleri, şişirme/dolgu kalıpları ve tekrarları bulur; 50 üzerinden üslup puanı ve Word düzeltme tablosu verir. |
+| **Can** *(Atıf Denetçi)* | `gemma-4-31b` | Metin içi atıflarla kaynakçayı karşılaştırır; eksik/fazla kaynakları, DOI'leri ve seçtiğiniz stile (`APA 7`, `Vancouver`, `AMA`, `IEEE` vb.) uymayan yerleri gösterir. |
+| **Deniz** *(Görsel & Veri)* | `qwen3-vl-30b` *(Ağır görsel)* | Taranmış PDF sayfalarını, karmaşık tabloları, şekilleri, grafikleri ve sayısal/klinik verileri okuyup denetler; ağır görsel PDF taramada birincil modeldir. |
+| **Ana Beyin** *(İsteğe bağlı)* | Claude / Antigravity / Gemini | Bağladığınız Claude, Antigravity veya Gemini CLI ekibi yönetip dışarıdan görev verebilir. |
+
+> Kurulum ekranındaki **Ekip ve EVREN modelleri** bölümünden istediğiniz ajanın modelini değiştirebilir veya EVREN hesabınızdaki canlı modelleri çekebilirsiniz.
 
 ### Ofis Görünümü ve Sade Görünüm
 Sağ üstteki **Ofis / Sade** düğmesiyle iki görünüm arasında geçebilirsiniz:
@@ -152,7 +158,9 @@ Tez Ofisi hem normal PDF'leri hem de tarayıcıdan/telefon kamerasından geçmi�
 4. **Normal PDF** ise hemen okunur. **Taranmış (resimli) PDF** ise uygulama bunu otomatik anlar ve Windows'un dahili Türkçe okuyucusuyla (OCR) yazıya döker.
 5. Eğer taranmış PDF'te karmaşık tablolar, formüller varsa ya da okuma yetersiz gelirse:
    - Dosya adının yanındaki **`OCR / Tara`** düğmesine basabilir, ya da
-   - Dosyanın üzerine tıklayıp açılan pencerede **`Görsel YZ ile tara`** düğmesini kullanabilirsiniz *(EVREN görsel yapay zekâ modeliyle sayfaları tek tek okur).*
+   - Dosyanın üzerine tıklayıp açılan pencerede **`Görsel YZ ile tara`** düğmesini kullanabilirsiniz *(EVREN `qwen3-vl-30b` görsel modeliyle sayfaları tek tek okur ve gerekirse yedek modellere geçer).*
+
+> **Gereksiz / eski dosyaları silmek:** İstenmeyen dosyaları satırdaki veya önizlemedeki **`Sil`** düğmesiyle kaldırabilir, bir klasörü **`Temizle`** ile boşaltabilir ya da güncellemelerden biriken yedekleri **`Yedekleri sil`** ile temizleyebilirsiniz. Ekip daima en güncel aktif dosyalarınızı esas alır.
 
 > **Her notu Word'e çevirebilirsiniz:** **Dosyalar** sekmesinde ekip notlarının ve kendi notlarınızın yanındaki **`Word`** düğmesine (veya `Word çıktıları` altındaki **`İndir`** düğmesine) tıklayarak istediğiniz dosyayı Word (`.docx`) olarak indirebilirsiniz.
 
@@ -166,9 +174,9 @@ Uzun bir teziniz, uzmanlık teziniz, makaleniz ya da doçentlik dosyanız varsa:
 3. Ekip belgeyi başlıklarına göre bölümlere ayırır, her bölümü paralel okur ve size şunları hazırlar:
    - **Bölüm özetleri** (`calisma/notlar/...-bolum-ozetleri.md`)
    - **Tez haritası** (`calisma/notlar/...-tez-haritasi.md`)
-   - **5 uzmanın ayrı inceleme raporu** (`...-gelistirme-hakem.md`, `yontem`, `literatur`, `editor`, `apa`)
+   - **7 uzmanın ayrı inceleme raporu** (`...-gelistirme-hakem.md`, `yontem`, `literatur`, `sentez`, `editor`, `apa`, `gorsel`)
    - **Öncelikli Geliştirme Planı** (hem panelde hem de indirilebilir **Word `.docx`** olarak!)
-4. Aynı dosya adıyla yeni bir sürüm yüklediğinizde eski dosyanız silinmez, `taslak/eski-surumler/` içine yedeklenir.
+4. Aynı dosya adıyla yeni bir sürüm yüklediğinizde eski dosyanız `taslak/eski-surumler/` içine yedeklenir (isterseniz **Yedekleri sil** ile temizleyebilirsiniz); ekip daima en son sürümü okur.
 
 ---
 

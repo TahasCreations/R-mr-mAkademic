@@ -14,8 +14,9 @@ const TOOLS = [
     name: "evren_chat",
     description:
       "EVREN (SSB yerli LLM platformu) uzerindeki bir modele mesaj gonderir ve yanitini dondurur. " +
-      "Modeller: auto (otomatik secim), glm-5.3 (en guclu, pahali), deepseek-v4.1-flash (kod/ajan, 1M baglam), " +
-      "qwen3.8-flash-next (hizli), gemma-4-31b (hizli, gorsel), qwen3-vl-30b (gorsel/video anlama). " +
+      "Modeller: deepseek-v4.1-flash (~1M token bağlam, kod/ajan/uzun belge, görsel, reasoning_effort), " +
+      "glm-5.3 (amiral gemisi akıl yürütme, derin analiz), qwen3.8-flash-next (hızlı sohbet + görsel), " +
+      "gemma-4-31b (hızlı sohbet + etkili görsel), qwen3-vl-30b (ağır görsel analiz), auto (otomatik seçim). " +
       "Istege bagli image_path ile yerel bir gorsel de gonderilebilir.",
     inputSchema: {
       type: "object",
