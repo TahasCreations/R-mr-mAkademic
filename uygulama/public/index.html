@@ -45,7 +45,7 @@
   .gorev{position:absolute;transform:translate(-50%,-100%);background:#141a27ee;color:#ffe9a6;font:11px/1.25 var(--ui);padding:2px 7px;border-radius:3px;border-left:3px solid var(--r,#fff);max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
   .balon{position:absolute;transform:translate(-50%,-100%);background:#fffdf5;color:#1b1b1b;font:12px/1.25 var(--piksel);padding:4px 7px;border:2px solid #1b1b1b;border-radius:4px;max-width:170px;white-space:normal;text-align:center;pointer-events:none;box-shadow:2px 2px 0 #0006}
   .balon:after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-5px;border:5px solid transparent;border-top-color:#1b1b1b;border-bottom:0}
-  #kartlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px}
+  #kartlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
   .kart{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--r);border-radius:6px;padding:8px 10px;min-width:0}
   .kart b{display:block;font-size:13px}
   .kart small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -162,10 +162,10 @@
   .etk.zorunlu{background:var(--hata-z);color:var(--hata)}.etk.istege{background:var(--bilgi-z);color:var(--bilgi)}
   .etk.ok{background:var(--ok-z);color:var(--ok)}.etk.yok{background:var(--hata-z);color:var(--hata)}.etk.uyari{background:var(--uyari-z);color:var(--uyari)}
   .kk .satir{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .kk input,.kk select{flex:1;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font:13px var(--ui)}
+  .kk input,.kk select{flex:1;min-width:0;max-width:100%;width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px 10px;font:13px var(--ui);text-overflow:ellipsis}
   .kk input[type=password]{font-family:ui-monospace,monospace}
-  .kk .izgara{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-  .kk label.alan{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  .kk .izgara{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+  .kk label.alan{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
   .kk .sonuc{font-size:12.5px;margin-top:6px;min-height:16px}
   #kurulumBtn.eksik{background:#b23a2a;color:#fff;border-color:#b23a2a}
   @media (max-width:1100px){body{grid-template-columns:1fr;grid-template-rows:auto 52vh 1fr}body.sade{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}#kartlar{grid-template-columns:repeat(4,1fr)}body.sade #kartlar{grid-template-columns:repeat(2,1fr)}#sag{border-left:0;border-top:1px solid var(--line)}#ust{flex-wrap:wrap}.kk .izgara{grid-template-columns:1fr}}
@@ -264,7 +264,7 @@
   <p class="alt">Herkes kendi EVREN anahtarını ve isterse kendi Ana Beyin aracını (Claude, Google Antigravity veya Gemini CLI) kullanır. Anahtarlar yalnızca bu bilgisayardaki <code>config.json</code> dosyasında saklanır; GitHub'a ya da başka birine gitmez.</p>
   <div class="kk">
     <h3>1. EVREN API anahtarı <span class="etk zorunlu">Zorunlu</span> <span class="etk" id="kEvrenDurum"></span></h3>
-    <p>Ofisteki ajanlar (Defne, Kerem, Selin, Murat, Elif, Can) EVREN'in yapay zekâ modelleriyle çalışır. Anahtar olmadan ekip çalışmaz.</p>
+    <p>Ofisteki ajanlar (Defne, Kerem, Bora, Selin, Murat, Elif, Can, Deniz) EVREN'in yapay zekâ modelleriyle çalışır. Anahtar olmadan ekip çalışmaz.</p>
     <ol>
       <li><a href="https://evren.ssyz.org.tr/llm-inference" target="_blank" rel="noopener">evren.ssyz.org.tr</a> adresine gidin ve <b>e-Devlet ile giriş</b> yapın.</li>
       <li><b>LLM Çıkarımı</b> sayfasında <b>API Anahtarı Oluştur</b> deyin.</li>
