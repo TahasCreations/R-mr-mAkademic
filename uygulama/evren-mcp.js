@@ -5,6 +5,8 @@
 const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
+const { modelSirasi, agHatasi } = require("./evren");
+const siraAl = modelSirasi(2);
 
 const BASE_URL = process.env.EVREN_BASE_URL || "https://evren-llmapi.ssyz.org.tr/v1";
 const API_KEY = process.env.EVREN_API_KEY || "";
@@ -44,15 +46,22 @@ function send(msg) {
 
 async function api(pathname, body) {
   if (!API_KEY) throw new Error("EVREN_API_KEY ortam degiskeni tanimli degil.");
-  const res = await fetch(BASE_URL + pathname, {
-    method: body ? "POST" : "GET",
-    headers: {
-      Authorization: "Bearer " + API_KEY,
-      "Content-Type": "application/json; charset=utf-8"
-    },
-    body: body ? JSON.stringify(body) : undefined
-  });
-  const text = await res.text();
+  const son = Date.now() + (body ? 120000 : 15000);
+  const birak = body && await siraAl(body.model, son);
+  let res, text;
+  try {
+    res = await fetch(BASE_URL + pathname, {
+      method: body ? "POST" : "GET",
+      headers: {
+        Authorization: "Bearer " + API_KEY,
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(Math.max(1, son - Date.now()))
+    });
+    text = await res.text();
+  } catch (e) { throw agHatasi(e); }
+  finally { if (birak) birak(); }
   let data;
   try { data = JSON.parse(text); } catch { data = { raw: text }; }
   if (!res.ok) {

@@ -13,6 +13,7 @@ const PDF = require("./pdf");
 const TARAMA = require("./tarama");
 const DOCX = require("./docx");
 const ZOTERO = require("./zotero");
+const { evrenIstemcisi, agHatasi } = require("./evren");
 
 const ROOT = __dirname;                       // uygulama/ (kod)
 const VERI = path.resolve(__dirname, "..");   // kurulum klasörü: config.json ve calisma/ burada; güncelleme bunlara dokunmaz
@@ -143,7 +144,7 @@ function ayarYukle() {
     tarayiciAc: c.tarayiciAc !== false,
     mock: process.env.TEZ_MOCK === "1" || c.mock === true,
     maxAdim: c.ajanMaxAdim || 18,
-    modelEsZamanli: c.modelEsZamanli || 2,  // EVREN: hesap başına model başına eşzamanlı istek sınırı
+    modelEsZamanli: Number(c.modelEsZamanli) === 1 ? 1 : 2, // EVREN üst sınırı
     alan: String(c.alan || "").trim(),
     rol: PROFIL.rol[c.rol] ? c.rol : "lisansustu",
     belgeTuru: PROFIL.belge[c.belgeTuru] ? c.belgeTuru : "tez",
@@ -457,15 +458,12 @@ function gunluk(kimden, kime, metin) {
 }
 
 // ---------- EVREN çağrısı ----------
-// Model başına sıra: EVREN aynı modelde en fazla N eşzamanlı isteğe izin veriyor
-const siralar = {};
-async function slotAl(model, ipucu) {
-  const k = siralar[model] || (siralar[model] = { aktif: 0, bekleyen: [] });
-  if (k.aktif < AYAR.modelEsZamanli) { k.aktif++; return; }
-  if (ipucu && ipucu.ajan && durumlar[ipucu.ajan]) durum(ipucu.ajan, durumlar[ipucu.ajan].durum === "bos" ? "dusunuyor" : durumlar[ipucu.ajan].durum, "Model sırası bekleniyor…", durumlar[ipucu.ajan].yer);
-  await new Promise(r => k.bekleyen.push(r));
-}
-function slotBirak(model) { const k = siralar[model]; const n = k.bekleyen.shift(); if (n) n(); else k.aktif--; }
+const evrenSor = evrenIstemcisi(AYAR, (u, kalan) => {
+  oturum.kullanim.girdi += u.prompt_tokens || 0;
+  oturum.kullanim.cikti += u.completion_tokens || 0;
+  oturum.kullanim.istek++;
+  yay("kullanim", { kalan, ...oturum.kullanim });
+});
 
 function yolBul(yol) {
   let y = String(yol || "").trim().replace(/\\/g, "/").replace(/^(?:\.\/|calisma\/)/i, "");
@@ -495,77 +493,20 @@ function mesajTemizle(mesajlar) {
   });
 }
 
-async function llmTekModel(model, temizMesajlar, ipucu) {
-  await slotAl(model, ipucu);
-  const geciciBekleBase = Number(process.env.TEZ_RETRY_MS || 1800);
-  try {
-    for (let deneme = 1; deneme <= 3; deneme++) {
-      let res, metin = "", v = {};
-      try {
-        res = await fetch(AYAR.baseUrl + "/chat/completions", {
-          method: "POST",
-          headers: { Authorization: "Bearer " + AYAR.apiKey, "Content-Type": "application/json; charset=utf-8" },
-          body: JSON.stringify({ model, messages: temizMesajlar, temperature: 0.4, max_tokens: 8000 }),
-          signal: AbortSignal.timeout(95000)
-        });
-        metin = await res.text();
-        try { v = JSON.parse(metin); } catch {}
-      } catch (e) {
-        if (deneme < 3) {
-          if (ipucu && ipucu.ajan && durumlar[ipucu.ajan]) durum(ipucu.ajan, durumlar[ipucu.ajan].durum, `Bağlantı yenileniyor (${deneme}/3)…`, durumlar[ipucu.ajan].yer);
-          await bekle(geciciBekleBase * deneme + Math.round(Math.random() * 400));
-          continue;
-        }
-        const hata = new Error(e && e.message ? e.message : "fetch failed");
-        hata.gecici = true;
-        throw hata;
-      }
-      if ((res.status === 408 || res.status === 429 || res.status >= 500) && deneme < 3) {
-        const ra = Number(res.headers.get("retry-after"));
-        const ms = ra > 0 ? Math.min(20000, ra * 1000) : (geciciBekleBase * deneme);
-        if (ipucu && ipucu.ajan && durumlar[ipucu.ajan]) durum(ipucu.ajan, durumlar[ipucu.ajan].durum, `Model yanıtı bekleniyor (${deneme}/3)…`, durumlar[ipucu.ajan].yer);
-        await bekle(ms + Math.round(Math.random() * 400));
-        continue;
-      }
-      if (!res.ok) {
-        const hata = new Error("EVREN HTTP " + res.status + ": " + ((v.error && v.error.message) || metin.slice(0, 200)));
-        hata.status = res.status;
-        hata.gecici = res.status === 408 || res.status === 429 || res.status >= 500;
-        throw hata;
-      }
-      const u = v.usage || {};
-      oturum.kullanim.girdi += u.prompt_tokens || 0;
-      oturum.kullanim.cikti += u.completion_tokens || 0;
-      oturum.kullanim.istek += 1;
-      yay("kullanim", Object.assign({ kalan: res.headers.get("x-ratelimit-remaining-tokens") }, oturum.kullanim));
-      const m = v.choices && v.choices[0] && v.choices[0].message;
-      return (m && m.content) || "";
-    }
-  } finally { slotBirak(model); }
-}
-
 async function llm(model, mesajlar, ipucu) {
   if (AYAR.mock) return mockYanit(ipucu);
   if (!AYAR.apiKey) throw new Error("EVREN API anahtarı girilmemiş. Tez Ofisi panelindeki Kurulum ekranından kendi anahtarınızı girin.");
-  const gorselIcerikli = (mesajlar || []).some(m => Array.isArray(m.content));
-  const adaylar = gorselIcerikli
-    ? [model, ...GORSEL_MODELLER.filter(m => m !== model)]
-    : [model, ...(AYAR.ozetModelleri || []).filter(m => m !== model)];
-  const temiz = mesajTemizle(mesajlar);
-  let sonHata = null;
-  for (let i = 0; i < adaylar.length; i++) {
-    const m = adaylar[i];
-    try { return await llmTekModel(m, temiz, ipucu); }
-    catch (e) {
-      sonHata = e;
-      if (e.status === 401 || e.status === 403 || !e.gecici) throw e;
-      if (i + 1 < adaylar.length && ipucu && ipucu.ajan && durumlar[ipucu.ajan]) {
-        durum(ipucu.ajan, durumlar[ipucu.ajan].durum, `Yedek modele geçiliyor (${adaylar[i + 1]})…`, durumlar[ipucu.ajan].yer);
-      }
+  const gorsel = mesajlar.some(m => Array.isArray(m.content));
+  const adaylar = [model, ...(gorsel ? GORSEL_MODELLER : AYAR.ozetModelleri)];
+  return evrenSor(adaylar, mesajTemizle(mesajlar), {
+    plan: ipucu.tur === "plan",
+    bildir(metin) {
+      const d = durumlar[ipucu.ajan];
+      if (d && d.durum !== "bos") durum(ipucu.ajan, d.durum, metin, d.yer);
     }
-  }
-  throw sonHata || new Error("EVREN yanıt vermedi.");
+  });
 }
+
 function jsonCoz(s) {
   s = String(s).replace(/<think>[\s\S]*?<\/think>/g, "").replace(/```(?:json)?/g, "");
   const a = s.indexOf("{"), b = s.lastIndexOf("}");
@@ -658,10 +599,16 @@ function aktifTezBaglami() {
 // devam: { mesajlar, adim, kaydet(mesajlar, adim) } — yeniden başlatmada görev kaldığı adımdan sürer
 function ilerleme(asama, yuzde) { yay("ilerleme", { asama, yuzde }); }
 async function sinirliParalel(ogeler, limit, fn) {
-  const sonuc = new Array(ogeler.length); let i = 0;
+  const sonuc = new Array(ogeler.length);
+  let i = 0, hata;
   await Promise.all(Array.from({ length: Math.min(limit, ogeler.length) }, async () => {
-    while (i < ogeler.length) { const k = i++; sonuc[k] = await fn(ogeler[k], k); }
+    while (!hata && i < ogeler.length) {
+      const k = i++;
+      try { sonuc[k] = await fn(ogeler[k], k); }
+      catch (e) { hata ||= e; }
+    }
   }));
+  if (hata) throw hata;
   return sonuc;
 }
 
@@ -886,12 +833,30 @@ async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam, ekBloklar, zoru
   const okunan = new Set(on.okunan);
   if (on.okunan.length) durum(ajan.id, "okuyor", on.okunan.length > 1 ? `${on.okunan.length} dosyayı okuyorum` : "Dosyayı okuyorum", on.okunan.some(y => y.startsWith("kaynaklar")) ? "kutuphane" : "masa");
   const adimSiniri = maxAdim || Math.max(AYAR.maxAdim, Math.min(45, liste.length + 12));
+  let gecersiz = 0, sonOkuma = "", okumaTekrari = 0;
   for (let adim = (devam && devam.adim) || 0; adim < adimSiniri; adim++) {
     kaydetAdim(adim);
     const ham = await llm(kullanilanModel, mesajlar, { tur: "ajan", ajan: ajan.id, adim, okunan: [...okunan] });
     mesajlar.push({ role: "assistant", content: ham });
     const k = jsonCoz(ham);
-    if (!k) { mesajlar.push({ role: "user", content: "Yanıtın geçerli JSON değildi. Yalnızca istenen JSON nesnesini döndür." }); continue; }
+    const raporMu = !k?.eylem || k.eylem === "bitir";
+    if (raporMu ? !String(k?.icerik || k?.not_icerik || "").trim() :
+      !["dosya_oku", "bolum_oku", "literatur_ara", "kunye_dogrula", "zotero_oku", "not_yaz"].includes(k.eylem)) {
+      if (++gecersiz >= 2) throw new Error(ajan.ad + " için EVREN iki kez geçersiz yanıt verdi. Kurulumdan farklı bir model seçebilirsiniz.");
+      mesajlar.push({ role: "user", content: "Yanıtın geçerli JSON değildi. Yalnızca istenen JSON nesnesini döndür." });
+      continue;
+    }
+    gecersiz = 0;
+    // Aynı dosyayı döngüde tekrar tekrar bağlama eklemek yerine önceki sonucu kullandır.
+    const okuma = ["dosya_oku", "bolum_oku"].includes(k.eylem)
+      ? JSON.stringify([k.eylem, k.yol, k.bolum]) : "";
+    if (okuma && okuma === sonOkuma) {
+      if (++okumaTekrari >= 2) break;
+      mesajlar.push({ role: "user", content: "Bu okumanın sonucu yukarıda. Aynı isteği yineleme, mevcut bilgilerle bitir veya farklı bir bölüm seç." });
+      continue;
+    }
+    okumaTekrari = 0;
+    sonOkuma = okuma;
     const kisa = k.durum || "";
     if (k.eylem === "dosya_oku") {
       const yol = yolBul(k.yol);
@@ -1021,9 +986,10 @@ async function ajanCalistir(ajan, gorev, baglam, maxAdim, devam, ekBloklar, zoru
     }
     if (kisa) durum(ajan.id, durumlar[ajan.id].durum, kisa, durumlar[ajan.id].yer);
   }
-  mesajlar.push({ role: "user", content: "Adım sınırına geldin. Şimdi eylem=bitir ile raporunu ver." });
-  const son = jsonCoz(await llm(ajan.model, mesajlar, { tur: "ajan", ajan: ajan.id, adim: 99 }));
-  return (son && son.icerik) || "Rapor üretilemedi.";
+  mesajlar.push({ role: "user", content: "Şimdi eylem=bitir ile raporunu ver." });
+  const son = jsonCoz(await llm(kullanilanModel, mesajlar, { tur: "ajan", ajan: ajan.id, adim: 99 }));
+  if (!son || !son.icerik) throw new Error(ajan.ad + " rapor üretemedi.");
+  return son.icerik;
 }
 
 // ---------- Koordinatör ----------
@@ -1031,17 +997,22 @@ const KOORD = AJANLAR.find(a => a.id === "koordinator");
 const EKIP = AJANLAR.filter(a => a.id !== "koordinator" && !a.harici);
 let mesgul = false; const kuyruk = [];
 
-function baglamOzeti() {
+function baglamOzeti(aktifMesaj) {
   const ad = m => m.rol === "yazar" ? "Yazar" : m.rol === "claude" ? "Claude" : m.rol === "koordinator" ? "Defne" : m.rol === "gorev" ? `Claude → ${(AJANLAR.find(a => a.id === m.kime) || {}).ad || m.kime} (görev)` : ((AJANLAR.find(a => a.id === m.kimden) || {}).ad || m.kimden) + " (rapor)";
-  return oturum.gecmis.slice(-8).map(m => ad(m) + ": " + m.metin.slice(0, 600)).join("\n");
+  // Panel yeni mesajları hemen gösterir. Sonraki işlerin talimatlarını bu işe karıştırma.
+  const bekleyen = new Set(kuyruk.map(k => k.mesaj));
+  const gecmis = oturum.gecmis.filter(m => m !== aktifMesaj && !bekleyen.has(m));
+  if (aktifMesaj) gecmis.push(aktifMesaj);
+  return gecmis.slice(-8).map(m => ad(m) + ": " + m.metin.slice(0, 600)).join("\n");
 }
 
 async function yazarMesaji(metin, secenek = {}) {
-  oturum.gecmis.push({ rol: "yazar", metin, t: Date.now() }); kaydet();
-  yay("sohbet", oturum.gecmis[oturum.gecmis.length - 1]);
+  const mesaj = { rol: "yazar", metin, t: Date.now() };
+  oturum.gecmis.push(mesaj); kaydet();
+  yay("sohbet", mesaj);
   gunluk("yazar", "koordinator", metin);
-  if (mesgul) { kuyruk.push({ metin, secenek }); return; } // çalışma bitince tek turda ele alınır
-  await isBaslat(() => isle(secenek));
+  if (mesgul) { kuyruk.push({ mesaj, secenek }); return; }
+  await isBaslat(() => isle(mesaj, secenek));
 }
 
 function wordIstendiMi(metin, secenek) {
@@ -1051,10 +1022,10 @@ function wordIstendiMi(metin, secenek) {
   return /\b(word|docx)\b/.test(s) || (secenek && Array.isArray(secenek.dosyalar) && secenek.dosyalar.length > 0);
 }
 
-async function isle(secenek = {}) {
+async function isle(sonYazar, secenek = {}) {
   // Yazar açıkça "planı metne dök" / "taslağı yaz" dediyse Defne'ye sorulmadan Kerem'in taslak işi başlar
-  const sonYazar = [...oturum.gecmis].reverse().find(m => m.rol === "yazar");
   if (sonYazar && taslakIstegiMi(sonYazar.metin)) return taslakYaz(sonYazar.metin);
+  const baglam = baglamOzeti(sonYazar);
   isAta("koordinator", "Yazarın mesajını ele alıyor", true);
   durum("koordinator", "dusunuyor", "Mesajı değerlendiriyorum…");
   const ekipListesi = EKIP.map(a => `- ${a.id}: ${a.ad} (${a.unvan})`).join("\n");
@@ -1067,12 +1038,16 @@ Yalnızca şu JSON'u döndür:
  "gorevler": [{"ajan": "ekip id", "gorev": "o kişiye net, tek cümlelik görev; hangi dosyaya bakacağını belirt"}]}
 Kerem (literatur, ~1M bağlam) ve Bora (sentez, amiral gemisi akıl yürütme glm-5.3) çoklu kaynak/PDF yükünü paylaşabilir ve derin sentez yapabilir; Deniz (gorsel, qwen3-vl-30b) taranmış PDF, tablo, şekil ve sayısal bulguları inceler; Selin (yontem), Murat (hakem), Elif (editor), Can (apa) kendi alanlarında çalışır; Kerem ve Can açık Zotero kütüphanesini 'zotero_oku' ile doğrudan tarayabilir. Sayı sınırı yoktur: çalışma klasöründeki ve mesajla eklenen TÜM aktif dosya/PDF'ler ekibin tamamı tarafından eksiksiz okunabilir. Dosyalar en yeniden eskiye sıralıdır; kullanıcı yeni bir dosya yüklediyse veya mesajına eklediyse (MESAJLA EKLENDİ / EN YENİ) eski dosyalar yerine daima en yeni dosyanın yolunu göreve yaz. Selamlaşma, kısa soru ya da netleştirme gereken durumlarda görev verme, yazara soru sor. En fazla ${EKIP.length} görev ver.
 Yazar notlarını ya da kaynaklarını paragraflara dökmekte yardım isterse (paragraf planı, sentez tablosu, notlarımı düzenle) görevi literatur'e (Kerem) ver ve göreve "SENTEZ VE PARAGRAF PLANI GÖREVİ" ile başla. Ekip kendiliğinden yazar adına paragraf ya da bölüm metni yazmaz. Tek istisna: yazar bir paragraf planı çıkardıktan sonra açıkça "planı metne dök" ya da "taslağı yaz" yazarsa sistem Kerem'e taslak görevini kendisi verir; sen "PLANI TASLAĞA DÖKME GÖREVİ" verme. Yazar metin isterse ama bu ifadeleri kullanmadıysa, önce paragraf planı çıkarmasını, sonra "planı metne dök" yazmasını söyle.` },
-    { role: "user", content: `Konuşma:\n${baglamOzeti()}\n\nÇalışma klasörü dosyaları (en yeniden eskiye):\n${ajanDosyaSatirlari(secenek.dosyalar)}${aktifTezBaglami()}` }
-  ], { tur: "plan" })) || { yanit: "Mesajınızı tam anlayamadım, biraz daha açar mısınız?", gorevler: [] };
+    { role: "user", content: `Konuşma:\n${baglam}\n\nÇalışma klasörü dosyaları (en yeniden eskiye):\n${ajanDosyaSatirlari(secenek.dosyalar)}${aktifTezBaglami()}` }
+  ], { tur: "plan", ajan: KOORD.id }));
+  if (!plan || (plan.gorevler != null && !Array.isArray(plan.gorevler))) {
+    throw new Error("EVREN, Defne için geçerli bir görev planı döndürmedi. Kurulumdan koordinatör modelini kontrol edin.");
+  }
 
-  const gorevler = (plan.gorevler || []).filter(g => EKIP.some(a => a.id === g.ajan) && !/TASLA[ĞG]A D[ÖO]KME/i.test(String(g.gorev || ""))).slice(0, EKIP.length);
+  const gorevler = (plan.gorevler || []).filter(g => g && typeof g.gorev === "string" && EKIP.some(a => a.id === g.ajan) && !/TASLA[ĞG]A D[ÖO]KME/i.test(g.gorev)).slice(0, EKIP.length);
   if (!gorevler.length) {
-    const y = plan.yanit || "Nasıl yardımcı olabilirim?";
+    if (typeof plan.yanit !== "string" || !plan.yanit.trim()) throw new Error("Defne için geçerli bir yanıt veya görev alınamadı.");
+    const y = plan.yanit;
     let wordYol = null;
     if (wordIstendiMi(sonYazar && sonYazar.metin, secenek)) {
       try { wordYol = wordCiktiOlustur("yanit", y, null, true); } catch {}
@@ -1095,7 +1070,6 @@ Yazar notlarını ya da kaynaklarını paragraflara dökmekte yardım isterse (p
     await dosyalariToplucaHazirla(takimDosyalari, (m, y) => ilerleme(m, y), minBilgi);
     ilerleme("", 100);
   }
-  const baglam = baglamOzeti();
   const sonuclar = await Promise.all(gorevler.map(async g => {
     const ajan = EKIP.find(a => a.id === g.ajan);
     try {
@@ -1106,27 +1080,33 @@ Yazar notlarını ya da kaynaklarını paragraflara dökmekte yardım isterse (p
     } catch (e) {
       durum(ajan.id, "bos", "Hata: " + e.message.slice(0, 50));
       gunluk(ajan.id, "koordinator", "HATA: " + e.message);
-      return { ajan, rapor: "HATA: " + e.message };
+      return { ajan, rapor: "HATA: " + e.message, hata: true };
     }
   }));
 
+  if (sonuclar.every(s => s.hata)) throw new Error(sonuclar.map(s => s.ajan.ad + " — " + s.rapor).join("\n"));
   durum("koordinator", "yaziyor", "Raporları birleştiriyorum");
+  const raporMetni = sonuclar.map(s => `## ${s.ajan.ad} (${s.ajan.unvan})\n${s.rapor}`).join("\n\n");
+  let ozetHatasi = false;
   const ozet = await llm(ajanModeli(KOORD), [
     { role: "system", content: sistemi(KOORD) + `
 Şimdi ekip raporlarını yazara aktaracaksın. Markdown kullan: kim ne buldu (kısa), en önemli 3-5 bulgu/öneri, kaydedilen notların dosya adları, ve sonunda yazara 1-3 soru ile bir sonraki somut adım. Yazar adına bölüm yazma.` },
-    { role: "user", content: `Konuşma:\n${baglam}\n\nEkip raporları:\n` + sonuclar.map(s => `## ${s.ajan.ad} (${s.ajan.unvan})\n${s.rapor}`).join("\n\n") }
-  ], { tur: "ozet" });
+    { role: "user", content: `Konuşma:\n${baglam}\n\nEkip raporları:\n${raporMetni}` }
+  ], { tur: "ozet", ajan: KOORD.id }).catch(e => {
+    ozetHatasi = true;
+    return "⚠️ Defne raporları birleştiremedi. " + e.message;
+  });
   for (const s of sonuclar) { isAta(s.ajan.id, ""); durum(s.ajan.id, "bos", ""); }
 
   let wordYol = null;
+  const tamIcerik = ozet + "\n\n---\n\n# Ekip Ayrıntılı Raporları\n\n" + raporMetni;
   if (secenek.word !== false) {
     try {
       const adIpucu = (secenek.dosyalar && secenek.dosyalar[0]) ? path.basename(secenek.dosyalar[0], path.extname(secenek.dosyalar[0])) : "calisma-raporu";
-      const tamIcerik = ozet + "\n\n---\n\n# Ekip Ayrıntılı Raporları\n\n" + sonuclar.map(s => `## ${s.ajan.ad} (${s.ajan.unvan})\n\n${s.rapor}`).join("\n\n");
       wordYol = wordCiktiOlustur(adIpucu, tamIcerik, null, true);
     } catch {}
   }
-  koordinatorYanit(ozet, wordYol ? { wordYol } : null);
+  koordinatorYanit(ozetHatasi ? tamIcerik : ozet, wordYol ? { wordYol } : null);
 }
 
 // Panel sohbetine mesaj ekle (Claude çalışmaları yansıtılırken görev ve raporlar da buraya düşer)
@@ -1221,7 +1201,7 @@ async function tezAnalizi(yol) {
   const harita = await llm(ajanModeli(KOORD), [
     { role: "system", content: sistemi(KOORD) },
     { role: "user", content: `Aşağıda bir ${belgeAdi()} belgesinin bölüm bölüm özetleri var. Bu belgenin "haritasını" Markdown olarak çıkar. Ekip sonraki tüm çalışmalarda bu haritayı kullanacak, bu yüzden doğru ve yoğun ol:\n# Tez Haritası: (başlık/konu)\n## Araştırma problemi ve amacı\n## Araştırma soruları / hipotezler (metindeki haliyle)\n## Kuramsal çerçeve ve temel kavramlar\n## Yöntem (desen, katılımcılar, veri toplama araçları, analiz)\n## Temel bulgular\n## Sonuç ve öneriler\n## Bölüm yapısı (her bölüm 1 satır)\n## İlk izlenim: güçlü yanlar ve göze çarpan riskler\n\nÖzetler:\n${ozetler.join("\n\n").slice(0, 120000)}` }
-  ], { tur: "harita" });
+  ], { tur: "harita", ajan: KOORD.id });
   notYaz(`notlar/${ad}-tez-haritasi.md`, "Tez haritası", harita);
   oturum.aktifTez = { yol, harita, t: Date.now() }; kaydet();
   yay("aktifTez", { yol });
@@ -1261,7 +1241,7 @@ async function tezAnalizi(yol) {
   const plan = await llm(ajanModeli(KOORD), [
     { role: "system", content: sistemi(KOORD) },
     { role: "user", content: `Tez haritası:\n${harita}\n\nUzman raporları:\n${raporlar.map(s => `## ${s.ajan.ad} (${s.ajan.unvan})\n${s.rapor}`).join("\n\n")}\n\nBunlardan yazar için öncelikli bir GELİŞTİRME PLANI hazırla (Markdown):\n# Geliştirme Planı\n## Genel değerlendirme (3-4 cümle)\n## Öncelik tablosu\n| # | Öncelik (Kritik/Önemli/Küçük) | Yer | Sorun | Yazarın yapabileceği |\n## Önerilen çalışma sırası (adım adım)\n## Yazara sorular (kararı yazara ait konular)\nYazar adına bölüm yazma.` }
-  ], { tur: "gelistirmePlani" });
+  ], { tur: "gelistirmePlani", ajan: KOORD.id });
   notYaz(`notlar/${ad}-gelistirme-plani.md`, "Geliştirme planı", plan);
   let wordYol = null;
   try { wordYol = wordCiktiOlustur(`${ad}-gelistirme-plani`, plan + "\n\n---\n\n" + harita); } catch {}
@@ -1401,8 +1381,18 @@ async function taslakYaz(metin, planYolu) {
 async function isBaslat(fn) {
   if (mesgul) throw new Error("Ekip şu an başka bir iş üzerinde; bitince tekrar deneyin.");
   mesgul = true; yay("mesgul", true);
-  try { await fn(); while (kuyruk.length) { const siradaki = kuyruk.shift(); kuyruk.length = 0; await isle(siradaki && siradaki.secenek ? siradaki.secenek : {}); } }
-  catch (e) { for (const a of AJANLAR) { isAta(a.id, ""); durum(a.id, "bos", ""); } ilerleme("", 100); koordinatorYanit("⚠️ Bir hata oluştu: " + e.message); }
+  try {
+    while (fn) {
+      try { await fn(); }
+      catch (e) {
+        for (const a of AJANLAR) { isAta(a.id, ""); durum(a.id, "bos", ""); }
+        ilerleme("", 100);
+        koordinatorYanit("⚠️ Bir hata oluştu: " + e.message);
+      }
+      const siradaki = kuyruk.shift();
+      fn = siradaki && (() => isle(siradaki.mesaj, siradaki.secenek));
+    }
+  }
   finally { mesgul = false; yay("mesgul", false); }
 }
 
@@ -1448,7 +1438,6 @@ function gorevBaslat(ajanId, gorev, baglam, kimden = "claude", ozet, eski) {
   } else gunluk(kimden, ajan.id, `↻ Yarım kalan görev sürdürülüyor (adım ${g.adim + 1}): ${gorev.slice(0, 120)}`);
   (async () => {
     try {
-      if (!eski) await bekle(4000); // toplantı masasında görevi alsın
       g.rapor = await ajanCalistir(ajan, gorev, g.baglam, undefined, { mesajlar: g.mesajlar, adim: g.adim, kaydet: (m, a) => { g.mesajlar = m; g.adim = a; gorevleriKaydet(); } }); g.durum = "bitti"; durum(ajan.id, "konusuyor", "Raporu Claude'a iletiyorum", "toplanti"); gunluk(ajan.id, kimden, g.rapor); if (oturum.yansit && kimden === "claude") sohbeteEkle({ rol: "ajan", kimden: ajan.id, kime: "claude", metin: g.rapor }); }
     catch (e) { g.rapor = "HATA: " + e.message; g.durum = "hata"; gunluk(ajan.id, kimden, g.rapor); if (oturum.yansit && kimden === "claude") sohbeteEkle({ rol: "ajan", kimden: ajan.id, kime: "claude", metin: "⚠️ " + g.rapor }); }
     g.bitis = Date.now(); g.mesajlar = null; gorevleriKaydet(true);
@@ -1526,7 +1515,7 @@ async function evrenTest(anahtar) {
     const m = (v.error && v.error.message) || ("HTTP " + r.status);
     if (/şart|terms/i.test(m)) { const v = m.match(/\(v(\d+)\)|version"?\s*:\s*(\d+)/i); return { ok: false, sartlar: true, surum: v ? Number(v[1] || v[2]) : 1, mesaj: "Anahtarınız tanındı, ama EVREN kullanım şartlarının güncel sürümünü onaylamanız gerekiyor. Aşağıdaki metni okuyup kabul edebilirsiniz." }; }
     return { ok: false, mesaj: r.status === 401 || r.status === 403 ? "Anahtar geçersiz ya da yetkisiz: " + m : "EVREN yanıtı: " + m };
-  } catch (e) { return { ok: false, mesaj: "EVREN'e ulaşılamadı (internet bağlantısını kontrol edin): " + e.message }; }
+  } catch (e) { return { ok: false, mesaj: agHatasi(e).message }; }
 }
 function configOkuYaz(fn) {
   const p = path.join(VERI, "config.json");
@@ -1700,7 +1689,7 @@ const sunucu = http.createServer(async (req, res) => {
         const kd = kurulumDurumu();
         yay("kurulum", kd);
         return json(res, 200, { ok: true, canli: true, sayisi: hamIds.length, modeller: kd.modeller.katalog });
-      } catch (e) { return json(res, 502, { hata: "EVREN modeller alınamadı: " + e.message }); }
+      } catch (e) { return json(res, 502, { hata: "EVREN modelleri alınamadı. " + (e.cause || e.name === "TimeoutError" ? agHatasi(e).message : e.message) }); }
     }
     if (u.pathname === "/api/kurulum/modeller" && req.method === "POST") {
       if (req.headers["x-tez-ofisi"] !== "1") return json(res, 403, { hata: "yasak" });
@@ -1938,7 +1927,7 @@ const sunucu = http.createServer(async (req, res) => {
       json(res, 200, { ok: true });
       const ekListe = Array.isArray(dosyalar) ? dosyalar.filter(Boolean) : [];
       const tamMetin = metin.trim() + (ekListe.length ? `\n\n📎 Ekli dosyalar: ${ekListe.map(x => "`" + x + "`").join(", ")}` : "");
-      yazarMesaji(tamMetin, { word, dosyalar: ekListe }).catch(e => { durum("koordinator", "bos", ""); koordinatorYanit("⚠️ Bir hata oluştu: " + e.message); mesgul = false; yay("mesgul", false); });
+      yazarMesaji(tamMetin, { word, dosyalar: ekListe }).catch(e => koordinatorYanit("⚠️ Bir hata oluştu: " + e.message));
       return;
     }
     if (u.pathname === "/api/sentez" && req.method === "POST") {
@@ -2186,7 +2175,7 @@ function yarimKalanlariSurdur() {
 sunucu.requestTimeout = 0;
 sunucu.listen(AYAR.port, "127.0.0.1", () => {
   const adres = `http://localhost:${AYAR.port}`;
-  setTimeout(yarimKalanlariSurdur, 1500);
+  yarimKalanlariSurdur();
   try { // Claude ayarlarını yeni bir yere taşıdıysa bağlantıyı oraya da ekle (yalnızca daha önce bağlanmışsa)
     const e = CLAUDE_KUR.esitle();
     if (e.degisti) console.log("  Claude bağlantısı yeni ayar dosyasına da eklendi. Claude'u tamamen kapatıp açın.");

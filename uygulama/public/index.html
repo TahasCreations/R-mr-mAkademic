@@ -586,8 +586,12 @@ function boyutla() {
 addEventListener("resize", () => { boyutla(); for (const k in etiketler) etiketler[k].anahtar = ""; uyan(); });
 
 const DURUM_AD = { bos: "boşta", dusunuyor: "düşünüyor", okuyor: "okuyor", yaziyor: "yazıyor", toplanti: "toplantıda", konusuyor: "rapor veriyor" };
+function kartDurumu(a) {
+  return a.metin && /yanıtı bekleniyor|sıra bekleniyor|Yeni deneme/.test(a.metin)
+    ? a.metin : DURUM_AD[a.durum] || a.durum;
+}
 function kartlariCiz() {
-  document.getElementById("kartlar").innerHTML = AJ.map(a => `<div class="kart${a.durum && a.durum !== "bos" ? " calisiyor" : ""}" id="k-${a.id}" style="--r:${a.renk}" title="${esc(a.unvan)}, model: ${esc(a.model)}"><b>${esc(a.ad)}</b><small>${esc(a.unvan)}</small><small style="font-size:10px;opacity:.75">${esc(a.model || "")}</small><small class="d" id="kd-${a.id}">${DURUM_AD[a.durum] || a.durum}</small><small class="g" id="kg-${a.id}">${esc(a.is || "")}</small></div>`).join("");
+  document.getElementById("kartlar").innerHTML = AJ.map(a => `<div class="kart${a.durum && a.durum !== "bos" ? " calisiyor" : ""}" id="k-${a.id}" style="--r:${a.renk}" title="${esc(a.unvan)}, model: ${esc(a.model)}"><b>${esc(a.ad)}</b><small>${esc(a.unvan)}</small><small style="font-size:10px;opacity:.75">${esc(a.model || "")}</small><small class="d" id="kd-${a.id}">${esc(kartDurumu(a))}</small><small class="g" id="kg-${a.id}">${esc(a.is || "")}</small></div>`).join("");
 }
 
 // ---------- Panel ----------
@@ -852,9 +856,9 @@ async function mesajGonder() {
   girdi.value = "";
   ekDosyalar.length = 0; ekDosyaCiz();
   const word = document.getElementById("wordCikti").checked;
-  const r = await fetch("/api/mesaj", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ metin: gonderMetin, word, dosyalar }) }).then(x => x.json()).catch(() => ({}));
+  const r = await fetch("/api/mesaj", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ metin: gonderMetin, word, dosyalar }), signal: AbortSignal.timeout(15000) }).then(x => x.json()).catch(() => ({ hata: "Sunucudan onay alınamadı. Yeniden göndermeden önce mesajın sohbette görünüp görünmediğini kontrol edin." }));
   if (r.hata) {
-    girdi.value = metin;
+    girdi.value = [metin, girdi.value].filter(Boolean).join("\n");
     ekDosyalar.push(...dosyalar); ekDosyaCiz();
     alert(r.hata);
     if (/anahtar/i.test(r.hata)) kurulumAc();
@@ -884,7 +888,7 @@ function kurulumYaz(d) {
   const mod = document.getElementById("mod");
   if (d.evren.mock) { mod.textContent = "Deneme modu"; mod.className = "rozet uyari"; }
   else if (!d.evren.var) { mod.textContent = "⚠ EVREN anahtarı yok"; mod.className = "rozet uyari"; mod.style.cursor = "pointer"; mod.onclick = () => kurulumAc(); }
-  else { mod.textContent = "EVREN bağlı"; mod.className = "rozet"; mod.style.cursor = ""; mod.onclick = null; }
+  else { mod.textContent = "EVREN anahtarı kayıtlı"; mod.className = "rozet"; mod.style.cursor = "pointer"; mod.onclick = kurulumAc; }
   const ed = document.getElementById("kEvrenDurum");
   d.evren.var ? etiket(ed, "ok", "✓ Kayıtlı (" + d.evren.maske + ")") : etiket(ed, "yok", "✗ Eksik");
   const zm = t => new Date(t).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -1339,7 +1343,31 @@ document.getElementById("kapatBtn").onclick = async () => {
   gorunumUygula(kayitliGorunum);
   boyutla(); uyan();
   const es = window.__es = new EventSource("/events");
-  es.addEventListener("ajan", e => { const v = JSON.parse(e.data), a = ajanHarita[v.id]; if (!a) return; Object.assign(a, { durum: v.durum, metin: v.metin }); a.is = v.is || ""; hedefe(a, v.yer); const kd = document.getElementById("kd-" + v.id); if (kd) kd.textContent = DURUM_AD[v.durum] || v.durum; const kg = document.getElementById("kg-" + v.id); if (kg) kg.textContent = a.is; const kk = document.getElementById("k-" + v.id); if (kk) kk.classList.toggle("calisiyor", v.durum !== "bos"); uyan(); });
+  let koptu = false;
+  es.onerror = () => {
+    koptu = true;
+    document.getElementById("calisiyor").textContent = "Panel bağlantısı kesildi. Yeniden bağlanılıyor…";
+  };
+  es.onopen = async () => {
+    if (!koptu) return;
+    koptu = false;
+    try {
+      const guncel = await (await fetch("/api/durum", { cache: "no-store" })).json();
+      ajanKur(guncel.ajanlar);
+      sohbetEl.replaceChildren();
+      guncel.gecmis.forEach(sohbetEkle);
+      gunlukEl.replaceChildren();
+      guncel.gunluk.forEach(g => gunlukEkle(g, false));
+      dosyalariCiz(guncel.dosyalar);
+      kullanimYaz(guncel.kullanim);
+      mesgulYaz(guncel.mesgul);
+      if (!guncel.mesgul) document.getElementById("cubuk").style.display = "none";
+      uyan();
+    } catch {
+      document.getElementById("calisiyor").textContent = "Panel güncellenemedi. Sayfayı yenileyin.";
+    }
+  };
+  es.addEventListener("ajan", e => { const v = JSON.parse(e.data), a = ajanHarita[v.id]; if (!a) return; Object.assign(a, { durum: v.durum, metin: v.metin }); a.is = v.is || ""; hedefe(a, v.yer); const kd = document.getElementById("kd-" + v.id); if (kd) kd.textContent = kartDurumu(v); const kg = document.getElementById("kg-" + v.id); if (kg) kg.textContent = a.is; const kk = document.getElementById("k-" + v.id); if (kk) kk.classList.toggle("calisiyor", v.durum !== "bos"); uyan(); });
   es.addEventListener("sohbet", e => sohbetEkle(JSON.parse(e.data)));
   es.addEventListener("gunluk", e => gunlukEkle(JSON.parse(e.data), true));
   es.addEventListener("dosyalar", e => dosyalariCiz(JSON.parse(e.data)));

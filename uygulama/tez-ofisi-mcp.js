@@ -123,7 +123,7 @@ async function cagir(ad, a) {
     durumBildir("dusunuyor", "Ofisi gözden geçiriyorum");
     const n = a.mesaj_sayisi || 10;
     return [
-      `Mod: ${s.mock ? "DENEME (EVREN'e gitmiyor)" : s.anahtarVar ? "EVREN bağlı" : "EVREN API ANAHTARI YOK: kullanıcı kendi anahtarını Tez Ofisi panelindeki Kurulum ekranından girmeli; o zamana kadar ajanlar çalışmaz"} · Ekip ${s.mesgul ? "panelden gelen bir iş üzerinde" : "müsait"}`,
+      `Mod: ${s.mock ? "DENEME (EVREN'e gitmiyor)" : s.anahtarVar ? "EVREN anahtarı tanımlı" : "EVREN API ANAHTARI YOK: kullanıcı kendi anahtarını Tez Ofisi panelindeki Kurulum ekranından girmeli; o zamana kadar ajanlar çalışmaz"} · Ekip ${s.mesgul ? "panelden gelen bir iş üzerinde" : "müsait"}`,
       `Profil: ${(() => { const p = (s.kurulum || {}).profil || {}, o = p.secenekler || {}; return [o.rol && o.rol[p.rol], o.belge && o.belge[p.belgeTuru], p.alan || (o.aile && o.aile[p.alanAilesi]), p.atifStili].filter(Boolean).join(" · ") || "(ayarlanmamış)"; })()}`,
       `Aktif belge: ${s.aktifTez || "(yok — taslak/ altındaki belgeyi tez_analizi_baslat ile analiz ettirebilirsin)"}`,
       `Token: ${s.kullanim.girdi + s.kullanim.cikti} (${s.kullanim.istek} istek)`,
